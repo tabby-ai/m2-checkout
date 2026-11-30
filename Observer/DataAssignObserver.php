@@ -4,8 +4,8 @@ namespace Tabby\Checkout\Observer;
 
 use Magento\Framework\Event\Observer;
 use Magento\Framework\Exception\LocalizedException;
-use Magento\Payment\Gateway\ConfigInterface;
 use Magento\Payment\Observer\AbstractDataAssignObserver;
+use Tabby\Checkout\Gateway\ConfigInterface;
 use Tabby\Checkout\Gateway\Helper\Currency as CurrencyHelper;
 use Tabby\Checkout\Gateway\Helper\Data as DataHelper;
 

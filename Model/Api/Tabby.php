@@ -3,8 +3,8 @@
 namespace Tabby\Checkout\Model\Api;
 
 use Magento\Framework\Exception\LocalizedException;
-use Magento\Payment\Gateway\ConfigInterface;
 use Magento\Store\Model\StoreManagerInterface;
+use Tabby\Checkout\Gateway\ConfigInterface;
 use Tabby\Checkout\Exception\NotAuthorizedException;
 use Tabby\Checkout\Exception\NotFoundException;
 use Tabby\Checkout\Exception\NonJsonException;
@@ -220,7 +220,8 @@ class Tabby
      */
     protected function getRequestURI($endpoint)
     {
-        return sprintf(self::API_BASE, $this->domainHelper->getTabbyDomain($this->_country), static::API_VERSION) . static::API_PATH . $endpoint;
+        return sprintf(self::API_BASE, $this->domainHelper->getTabbyDomain($this->_country), static::API_VERSION)
+            . static::API_PATH . $endpoint;
     }
 
     /**

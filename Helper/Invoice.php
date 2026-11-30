@@ -5,11 +5,11 @@ use Magento\Framework\App\Helper\AbstractHelper;
 use Magento\Framework\App\Helper\Context;
 use Magento\Framework\DB\TransactionFactory;
 use Magento\Framework\Registry;
-use Magento\Payment\Gateway\ConfigInterface;
 use Magento\Sales\Helper\Data as SalesData;
 use Magento\Sales\Model\Order\Email\Sender\InvoiceSender;
 use Magento\Sales\Model\Order\Payment\Transaction;
 use Magento\Sales\Model\Service\InvoiceService;
+use Tabby\Checkout\Gateway\ConfigInterface;
 use Tabby\Checkout\Gateway\Helper\Data as DataHelper;
 use Tabby\Checkout\Model\Api\DdLog;
 

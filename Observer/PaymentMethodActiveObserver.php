@@ -3,7 +3,7 @@ namespace Tabby\Checkout\Observer;
 
 use Magento\Framework\Event\Observer;
 use Magento\Framework\Event\ObserverInterface;
-use Magento\Payment\Gateway\ConfigInterface;
+use Tabby\Checkout\Gateway\ConfigInterface;
 use Tabby\Checkout\Gateway\Helper\Data as DataHelper;
 use Tabby\Checkout\Gateway\Helper\Availability as AvailabilityHelper;
 

@@ -3,8 +3,8 @@ namespace Tabby\Checkout\Gateway\Helper;
 
 use Magento\Catalog\Api\Data\ProductInterface;
 use Magento\Payment\Model\MethodInterface;
-use Magento\Payment\Gateway\ConfigInterface;
 use Magento\Quote\Api\Data\CartInterface;
+use Tabby\Checkout\Gateway\ConfigInterface;
 
 class Availability
 {

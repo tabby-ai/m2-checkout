@@ -3,11 +3,11 @@
 namespace Tabby\Checkout\Model;
 
 use Magento\Catalog\Api\Data\ProductInterface;
-use Magento\Payment\Gateway\ConfigInterface;
 use Magento\Quote\Api\Data\CartInterface;
 use Magento\Sales\Api\Data\OrderInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use Tabby\Checkout\Api\MerchantCodeProviderInterface;
+use Tabby\Checkout\Gateway\ConfigInterface;
 use Tabby\Checkout\Gateway\Helper\Data as DataHelper;
 
 class MerchantCodeProvider implements MerchantCodeProviderInterface

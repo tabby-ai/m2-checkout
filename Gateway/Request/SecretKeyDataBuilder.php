@@ -3,7 +3,7 @@ namespace Tabby\Checkout\Gateway\Request;
 
 use Magento\Payment\Gateway\Helper\SubjectReader;
 use Magento\Payment\Gateway\Request\BuilderInterface;
-use Magento\Payment\Gateway\ConfigInterface;
+use Tabby\Checkout\Gateway\ConfigInterface;
 use Tabby\Checkout\Gateway\Helper\Data as DataHelper;
 
 class SecretKeyDataBuilder implements BuilderInterface

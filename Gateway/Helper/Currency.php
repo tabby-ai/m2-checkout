@@ -1,10 +1,10 @@
 <?php
 namespace Tabby\Checkout\Gateway\Helper;
 
-use Magento\Payment\Gateway\ConfigInterface;
 use Magento\Quote\Api\Data\CartInterface;
 use Magento\Sales\Api\Data\OrderInterface;
 use Magento\Sales\Model\AbstractModel;
+use Tabby\Checkout\Gateway\ConfigInterface;
 
 class Currency
 {

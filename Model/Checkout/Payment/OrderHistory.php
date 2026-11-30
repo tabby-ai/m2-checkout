@@ -4,9 +4,9 @@ namespace Tabby\Checkout\Model\Checkout\Payment;
 
 use Magento\Framework\Session\SessionManagerInterface;
 use Magento\Framework\UrlInterface;
-use Magento\Payment\Gateway\ConfigInterface;
 use Magento\Sales\Model\ResourceModel\Order\CollectionFactory;
 use Magento\Store\Model\StoreManagerInterface;
+use Tabby\Checkout\Gateway\ConfigInterface;
 use Tabby\Checkout\Gateway\Helper\Data as DataHelper;
 
 class OrderHistory

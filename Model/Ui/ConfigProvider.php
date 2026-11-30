@@ -14,9 +14,10 @@ use Magento\Framework\Locale\Resolver;
 use Magento\Framework\Session\SessionManagerInterface;
 use Magento\Framework\UrlInterface;
 use Magento\Framework\View\Asset\Repository;
+use Magento\Payment\Gateway\ConfigInterface as PaymentMethodConfig;
 use Magento\Sales\Model\ResourceModel\Order\CollectionFactory;
 use Magento\Store\Model\StoreManagerInterface;
-use Magento\Payment\Gateway\ConfigInterface;
+use Tabby\Checkout\Gateway\ConfigInterface;
 use Tabby\Checkout\Gateway\Helper\Domain as DomainHelper;
 use Tabby\Checkout\Gateway\Helper\Currency as CurrencyHelper;
 
@@ -34,7 +35,7 @@ class ConfigProvider implements ConfigProviderInterface
     protected $moduleConfig;
 
     /**
-     * @var ConfigInterface
+     * @var PaymentMethodConfig
      */
     protected $methodConfig;
 
@@ -92,7 +93,7 @@ class ConfigProvider implements ConfigProviderInterface
      * Constructor
      *
      * @param ConfigInterface         $moduleConfig
-     * @param ConfigInterface         $methodConfig
+     * @param PaymentMethodConfig     $methodConfig
      * @param SessionManagerInterface $session
      * @param Session                 $_checkoutSession
      * @param CollectionFactory       $orderCollectionFactory
@@ -106,7 +107,7 @@ class ConfigProvider implements ConfigProviderInterface
      */
     public function __construct(
         ConfigInterface $moduleConfig,
-        ConfigInterface $methodConfig,
+        PaymentMethodConfig $methodConfig,
         SessionManagerInterface $session,
         Session $_checkoutSession,
         CollectionFactory $orderCollectionFactory,
@@ -172,8 +173,7 @@ class ConfigProvider implements ConfigProviderInterface
         foreach (\Tabby\Checkout\Gateway\Helper\Data::ALLOWED_SERVICES as $method => $title) {
             $this->methodConfig->setMethodCode($method);
             $description_type = (int)$this->methodConfig->getValue('description_type');
-            if ($description_type == 0)
-            {
+            if ($description_type == 0) {
                 $description_type = 1;
             }
             $inherit_bg = (bool)$this->methodConfig->getValue('inherit_bg');

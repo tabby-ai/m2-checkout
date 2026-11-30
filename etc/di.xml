@@ -16,13 +16,13 @@
         </arguments>
     </type>
     <!-- Tabby API Config -->
-    <virtualType name="TabbyCheckoutModuleConfig" type="Magento\Payment\Gateway\Config\Config">
+    <virtualType name="TabbyCheckoutModuleConfig" type="Tabby\Checkout\Gateway\Config\Config">
         <arguments>
             <argument name="methodCode" xsi:type="string">tabby_api</argument>
             <argument name="pathPattern" xsi:type="string">tabby/%s/%s</argument>
         </arguments>
     </virtualType>
-    <preference for="Magento\Payment\Gateway\ConfigInterface" type="TabbyCheckoutModuleConfig" />
+    <preference for="Tabby\Checkout\Gateway\ConfigInterface" type="TabbyCheckoutModuleConfig" />
     <!-- Tabby Installments payment method config -->
     <virtualType name="TabbyCheckoutInstallmentsConfig" type="Magento\Payment\Gateway\Config\Config">
         <arguments>
@@ -32,11 +32,6 @@
     <type name="Tabby\Checkout\Model\Ui\ConfigProvider">
         <arguments>
             <argument name="methodConfig" xsi:type="object">TabbyCheckoutInstallmentsConfig</argument>
-        </arguments>
-    </type>
-    <type name="Tabby\Checkout\Gateway\Helper\Availability">
-        <arguments>
-            <argument name="moduleConfig" xsi:type="object">TabbyCheckoutModuleConfig</argument>
         </arguments>
     </type>
 <!-- Tabby Installments Payment Method -->
