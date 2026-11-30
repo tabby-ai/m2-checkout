@@ -154,10 +154,7 @@ class DdLog
                 if (!array_key_exists($store->getCode(), $settings)) {
                     $settings[$store->getCode()] = [];
                 }
-                $settings[$store->getCode()][$name] = array_key_exists(
-                    $store->getId(),
-                    $config
-                ) ? $config[$store->getId()] : [];
+                $settings[$store->getCode()][$name] = $config[$store->getId()] ?: [];
                 foreach ($settings[$store->getCode()][$name] as $key => $value) {
                     if ($key == 'secret_key') {
                         $settings[$store->getCode()][$name][$key] = strstr(
