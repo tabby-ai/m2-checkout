@@ -13,6 +13,7 @@ use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\Lock\Backend\Database as LockManagerDatabase;
 use Magento\Framework\Message\ManagerInterface;
 use Magento\Framework\Registry;
+use Magento\Framework\UrlInterface;
 use Magento\Sales\Api\OrderRepositoryInterface;
 use Magento\Sales\Model\Order\Invoice;
 use Magento\Sales\Model\Service\OrderService;
@@ -82,6 +83,11 @@ class Order extends AbstractHelper
     protected $ddlog;
 
     /**
+     * @var UrlInterface
+     */
+    protected $urlInterface;
+
+    /**
      * @var \Magento\Framework\App\State
      */
     protected $state;
@@ -100,6 +106,7 @@ class Order extends AbstractHelper
      * @param DdLog $ddlog
      * @param Registry $registry
      * @param LockManagerDatabase $lockManager
+     * @param UrlInterface $urlInterface
      * @param \Magento\Framework\App\State $state
      */
     public function __construct(
@@ -115,6 +122,7 @@ class Order extends AbstractHelper
         DdLog $ddlog,
         Registry $registry,
         LockManagerDatabase $lockManager,
+        UrlInterface $urlInterface,
         \Magento\Framework\App\State $state
     ) {
         $this->session = $session;
@@ -128,6 +136,7 @@ class Order extends AbstractHelper
         $this->ddlog = $ddlog;
         $this->registry = $registry;
         $this->lockManager = $lockManager;
+        $this->urlInterface = $urlInterface;
         $this->state = $state;
         parent::__construct($context);
     }
@@ -409,7 +418,7 @@ class Order extends AbstractHelper
      */
     public function getOrderRedirectUrl($incrementId)
     {
-        //return $this->getOrderByIncrementId($incrementId)->getPayment()->getMethodInstance()->getOrderRedirectUrl();
-        return $this->getOrderByIncrementId($incrementId)->getPayment()->getAdditionalInformation('tabby_web_url');
+        return $this->getOrderByIncrementId($incrementId)->getPayment()->getAdditionalInformation(DataHelper::TABBY_WEB_URL)
+            ?: $this->urlInterface->getUrl('tabby/result/failure');
     }
 }
