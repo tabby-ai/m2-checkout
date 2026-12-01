@@ -28,36 +28,11 @@ class UpdateRequired implements MessageInterface
      */
     private const FLAG_CHECKED = 'tabby_checkout_available_version_checked';
 
-    /**
-     * @var FlagManager
-     */
-    protected $flagManager;
-
-    /**
-     * @var FileDriver
-     */
-    protected $fileDriver;
-
-    /**
-     * @var ModuleList
-     */
-    protected $moduleList;
-
-    /**
-     * class constructor
-     *
-     * @param FlagManager $flagManager
-     * @param FileDriver $fileDriver
-     * @param ModuleList $moduleList
-     */
     public function __construct(
-        FlagManager $flagManager,
-        FileDriver $fileDriver,
-        ModuleList $moduleList
+        protected readonly FlagManager $flagManager,
+        protected readonly FileDriver $fileDriver,
+        protected readonly ModuleList $moduleList
     ) {
-        $this->flagManager = $flagManager;
-        $this->fileDriver = $fileDriver;
-        $this->moduleList = $moduleList;
     }
     /**
      * Retrieve unique system message identity
@@ -144,18 +119,12 @@ class UpdateRequired implements MessageInterface
         return $available;
     }
 
-    /**
-     * Retrieve system message text
-     *
-     * @return \Magento\Framework\Phrase
-     */
-    public function getText()
+    public function getText() : string
     {
-        return sprintf(
-            __('New version (%s) of Tabby module available. Your current version is \'%s\'.'),
-            $this->getAvailableVersion(),
-            $this->getInstalledVersion()
-        );
+        return __(
+            'New version (%1) of Tabby module available. Your current version is \'%2\'.',
+            [$this->getAvailableVersion(), $this->getInstalledVersion()]
+        )->render();
     }
 
     /**

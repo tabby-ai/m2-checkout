@@ -12,28 +12,15 @@ use Tabby\Checkout\Gateway\Helper\Data as DataHelper;
 
 class MerchantCodeProvider implements MerchantCodeProviderInterface
 {
-    /**
-     * @var ConfigInterface
-     */
-    private $moduleConfig;
+    protected \Magento\Store\Model\Store $store;
 
-    /**
-     * @var StoreManagerInterface
-     */
-    private $storeManager;
-
-    /**
-     * Constructor
-     *
-     * @param StoreManagerInterface $storeManager
-     * @param ConfigInterface $moduleConfig
-     */
     public function __construct(
-        StoreManagerInterface $storeManager,
-        ConfigInterface $moduleConfig
+        protected readonly StoreManagerInterface $storeManager,
+        protected readonly ConfigInterface $moduleConfig
     ) {
-        $this->storeManager = $storeManager;
-        $this->moduleConfig = $moduleConfig;
+        /** @var \Magento\Store\Model\Store $store */
+        $store = $this->storeManager->getStore();
+        $this->store = $store;
     }
 
     /**
@@ -60,35 +47,19 @@ class MerchantCodeProvider implements MerchantCodeProviderInterface
         return $this->getMerchantCode();
     }
 
-    /**
-     * Get merchant code by Currency code
-     *
-     * @param string $currencyCode
-     * @return string
-     */
-    public function getMerchantCodeByCurrency($currencyCode)
+    public function getMerchantCodeByCurrency($currencyCode) : string
     {
         return substr($currencyCode, 0, 2);
     }
-    /**
-     * Get Base merchant code
-     *
-     * @param string $currencyCode
-     * @return string
-     */
-    protected function getBaseMerchantCode()
+
+    protected function getBaseMerchantCode() : string
     {
         return $this->moduleConfig->getValue(DataHelper::KEY_AGGREGATE_CODE)
-            ? $this->getMerchantCodeByCurrency($this->storeManager->getStore()->getBaseCurrencyCode())
-            : $this->storeManager->getStore()->getGroup()->getCode();
+            ? $this->getMerchantCodeByCurrency($this->store->getBaseCurrencyCode())
+            : $this->store->getGroup()->getCode();
     }
-    /**
-     * Get merchant code
-     *
-     * @return string
-     * @throws NoSuchEntityException
-     */
-    protected function getMerchantCode()
+
+    protected function getMerchantCode() : string
     {
         $merchantCode = $this->getBaseMerchantCode() . (
             $this->getUseLocalCurrency()
@@ -98,26 +69,14 @@ class MerchantCodeProvider implements MerchantCodeProviderInterface
         return $merchantCode;
     }
 
-    /**
-     * Getter for currency code
-     *
-     * @return string
-     * @throws NoSuchEntityException
-     */
-    public function getCurrencyCode()
+    public function getCurrencyCode() : string
     {
         return $this->getUseLocalCurrency()
-            ? $this->storeManager->getStore()->getCurrentCurrency()->getCode()
-            : $this->storeManager->getStore()->getBaseCurrency()->getCode();
+            ? $this->store->getCurrentCurrency()->getCode()
+            : $this->store->getBaseCurrency()->getCode();
     }
 
-    /**
-     * Getter for Local or Base currency used
-     *
-     * @return string
-     * @throws NoSuchEntityException
-     */
-    public function getUseLocalCurrency()
+    public function getUseLocalCurrency() : string
     {
         return $this->moduleConfig->getValue(DataHelper::KEY_LOCAL_CURRENCY);
     }

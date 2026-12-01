@@ -30,9 +30,11 @@ class MerchantCodeDataBuilder implements BuilderInterface
     public function build(array $buildSubject): array
     {
         $paymentDO = SubjectReader::readPayment($buildSubject);
+        $payment = $paymentDO->getPayment();
+        assert($payment instanceof \Magento\Sales\Model\Order\Payment);
 
         return ['merchant_code' => $this->merchantCodeProvider->getMerchantCodeForOrder(
-            $paymentDO->getPayment()->getOrder()
+            $payment->getOrder()
         )];
     }
 }

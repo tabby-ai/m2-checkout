@@ -23,17 +23,11 @@ class BuyerHistory
      * Format Customer created at date in needed format
      *
      * @param \Magento\Customer\Model\Customer $customer
-     * @return string|null
+     * @return string
      */
     protected function getRegisteredSince($customer)
     {
-        if ($customer) {
-            $date = $customer->getCreatedAt();
-            if ($date) {
-                return (new \DateTime($date))->format("c");
-            }
-        }
-        return null;
+        return (new \DateTime($customer->getCreatedAt()))->format("c");
     }
 
     /**

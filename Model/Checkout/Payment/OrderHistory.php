@@ -2,6 +2,7 @@
 
 namespace Tabby\Checkout\Model\Checkout\Payment;
 
+use Magento\Customer\Model\Customer;
 use Magento\Framework\Session\SessionManagerInterface;
 use Magento\Framework\UrlInterface;
 use Magento\Sales\Model\ResourceModel\Order\CollectionFactory;
@@ -69,12 +70,12 @@ class OrderHistory
     /**
      * Returns order history limited by 10 records
      *
-     * @param \Magento\Customer\Model\Customer $customer
+     * @param ?Customer $customer
      * @param ?string $email
      * @param ?string $phone
      * @return array
      */
-    public function getOrderHistoryLimited($customer, $email = null, $phone = null)
+    public function getOrderHistoryLimited(?Customer $customer, $email = null, $phone = null)
     {
         return $this->limitOrderHistoryObject($this->getOrderHistoryObject($customer, $email, $phone));
     }
@@ -82,12 +83,12 @@ class OrderHistory
     /**
      * Returns order history for Customer and by email/phone
      *
-     * @param \Magento\Customer\Model\Customer $customer
+     * @param ?\Magento\Customer\Model\Customer $customer
      * @param ?string $email
      * @param ?string $phone
      * @return array
      */
-    public function getOrderHistoryObject($customer, $email = null, $phone = null)
+    public function getOrderHistoryObject(?Customer $customer, $email = null, $phone = null)
     {
         $result = [];
 
@@ -141,7 +142,7 @@ class OrderHistory
         // clean default where to build new one
         $orders->getSelect()->reset(\Magento\Framework\DB\Select::WHERE);
         if ($this->moduleConfig->getValue(DataHelper::KEY_ORDER_HISTORY_LIMIT_BY_STORE)) {
-            $orders->addFieldToFilter('store_id', $this->storeManager->getStore()->getId());
+            $orders->addFieldToFilter('store_id', (string)$this->storeManager->getStore()->getId());
         };
         $orders->addAttributeToFilter('state', ['in' => array_keys(self::STATUS_MAP)]);
         $fields = $values = [];
@@ -158,9 +159,7 @@ class OrderHistory
             if (in_array($order->getId(), $processed)) {
                 continue;
             }
-            if (($tabbyObj = $this->getOrderObject($order)) !== false) {
-                $result[] = $tabbyObj;
-            }
+            $result[] = $this->getOrderObject($order);
             $processed[] = $order->getId();
         }
 
@@ -238,7 +237,7 @@ class OrderHistory
      * Dig for customer phone in address book
      *
      * @param \Magento\Sales\Model\Order $order
-     * @return string
+     * @return string|null
      */
     protected function getOrderCustomerPhone($order)
     {
@@ -280,7 +279,7 @@ class OrderHistory
      * Build order shipping address array
      *
      * @param \Magento\Sales\Model\Order $order
-     * @return array
+     * @return array|null
      */
     protected function getOrderShippingAddressObject($order)
     {

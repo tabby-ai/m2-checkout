@@ -20,7 +20,7 @@ class Domain
     /**
      * Getter for Tabby domain by currency
      *
-     * @param string $currency
+     * @param string $currency_code
      * @return string
      */
     public function getTabbyDomainByCurrencyCode($currency_code)

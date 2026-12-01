@@ -3,24 +3,16 @@ namespace Tabby\Checkout\Gateway\Request\Payment\Order;
 
 use Magento\Payment\Gateway\Helper\SubjectReader;
 use Magento\Payment\Gateway\Request\BuilderInterface;
-use Tabby\Checkout\Gateway\Helper\Currency as CurrencyHelper;
+//use Tabby\Checkout\Gateway\Helper\Currency as CurrencyHelper;
 
 class TaxAmountDataBuilder implements BuilderInterface
 {
-    /**
-     * @var CurrencyHelper
-     */
-    private $currencyHelper;
-
-    /**
-     * @param CurrencyHelper $currencyHelper
-     */
+/*
     public function __construct(
-        CurrencyHelper $currencyHelper
+        private readonly CurrencyHelper $currencyHelper
     ) {
-        $this->currencyHelper = $currencyHelper;
     }
-
+*/
     /**
      * Build tax amount array for request order object
      *
@@ -31,10 +23,13 @@ class TaxAmountDataBuilder implements BuilderInterface
     {
         $paymentDO = SubjectReader::readPayment($buildSubject);
 
-        $order = $paymentDO->getPayment()->getOrder();
+        $payment = $paymentDO->getPayment();
+        assert($payment instanceof \Magento\Sales\Model\Order\Payment);
+
+        $order = $payment->getOrder();
 
         //tax included in shipping and line items
         //return ['tax_amount' => (string)$this->currencyHelper->getTabbyPrice($order, 'tax_amount')];
-        return ['tax_amount' => $order->getPayment()->formatAmount(0)];
+        return ['tax_amount' => $payment->formatAmount(0)];
     }
 }

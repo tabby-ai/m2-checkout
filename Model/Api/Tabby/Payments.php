@@ -59,7 +59,7 @@ class Payments extends Tabby
      * Refund payment on Tabby
      *
      * @param int $storeId
-     * @param store $id
+     * @param string $id
      * @param array $data
      * @return mixed
      * @throws LocalizedException

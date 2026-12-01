@@ -7,18 +7,9 @@ use Tabby\Checkout\Gateway\Helper\Currency as CurrencyHelper;
 
 class CurrencyDataBuilder implements BuilderInterface
 {
-    /**
-     * @var CurrencyHelper
-     */
-    private $currencyHelper;
-
-    /**
-     * @param DomainHelper $domainHelper
-     */
     public function __construct(
-        CurrencyHelper $currencyHelper
+        private readonly CurrencyHelper $currencyHelper
     ) {
-        $this->currencyHelper = $currencyHelper;
     }
 
     /**
@@ -31,8 +22,11 @@ class CurrencyDataBuilder implements BuilderInterface
     {
         $paymentDO = SubjectReader::readPayment($buildSubject);
 
-        return ['currency' => (string)$this->currencyHelper->getTabbyCurrency(
-            $paymentDO->getPayment()->getOrder()
-        )];
+        $payment = $paymentDO->getPayment();
+        assert($payment instanceof \Magento\Sales\Model\Order\Payment);
+
+        $order = $payment->getOrder();
+
+        return ['currency' => (string)$this->currencyHelper->getTabbyCurrency($order)];
     }
 }

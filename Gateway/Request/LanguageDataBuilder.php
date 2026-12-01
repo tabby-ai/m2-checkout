@@ -7,34 +7,24 @@ use Magento\Payment\Gateway\Request\BuilderInterface;
 
 class LanguageDataBuilder implements BuilderInterface
 {
-    /**
-     * @var ScopeConfigInterface
-     */
-    private $scopeConfig;
-
-    /**
-     * @param ConfigInterface $config
-     */
     public function __construct(
-        ScopeConfigInterface $scopeConfig
+        private readonly ScopeConfigInterface $scopeConfig
     ) {
-        $this->scopeConfig = $scopeConfig;
     }
 
-    /**
-     * Create Session request body
-     *
-     * @param PaymentDataObjectInterface $paymentDO
-     * @return array
-     */
     public function build(array $buildSubject): array
     {
         $paymentDO = SubjectReader::readPayment($buildSubject);
 
+        $payment = $paymentDO->getPayment();
+        assert($payment instanceof \Magento\Sales\Model\Order\Payment);
+
+        $order = $payment->getOrder();
+
         $localeCode = $this->scopeConfig->getValue(
             'general/locale/code',
             \Magento\Store\Model\ScopeInterface::SCOPE_STORE,
-            $paymentDO->getPayment()->getOrder()->getStoreId()
+            $order->getStoreId()
         );
 
         return ["lang" => strstr($localeCode, '_', true) == 'en' ? 'en' : 'ar'];

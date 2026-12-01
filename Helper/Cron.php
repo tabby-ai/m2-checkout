@@ -7,35 +7,13 @@ use Magento\Framework\Intl\DateTimeFactory;
 
 class Cron
 {
-    /**
-     * @var CollectionFactory
-     */
-    protected $scheduleCollectionFactory;
-
-    /**
-     * @var DateTimeFactory
-     */
-    protected $dateTimeFactory;
-
-    /**
-     * @param CollectionFactory $scheduleCollectionFactory
-     * @param DateTimeFactory $dateTimeFactory
-     * @SuppressWarnings(PHPMD.ExcessiveParameterList)
-     */
     public function __construct(
-        CollectionFactory $scheduleCollectionFactory,
-        DateTimeFactory $dateTimeFactory
+        protected readonly CollectionFactory $scheduleCollectionFactory,
+        protected readonly DateTimeFactory $dateTimeFactory
     ) {
-        $this->scheduleCollectionFactory = $scheduleCollectionFactory;
-        $this->dateTimeFactory = $dateTimeFactory;
     }
 
-    /**
-     * Check if our tasks executed by cron
-     *
-     * @return bool
-     */
-    public function isCronActive()
+    public function isCronActive() : bool
     {
         // check tasks success runs last hour
         $DatabaseDateTime = $this->dateTimeFactory->create('3 hour ago', new \DateTimeZone('GMT'));

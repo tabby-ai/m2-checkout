@@ -1,67 +1,31 @@
 <?php
+declare(strict_types=1);
 
 namespace Tabby\Checkout\Controller\Result;
 
-use Magento\Checkout\Model\Session;
-use Magento\Framework\App\Action\Action;
-use Magento\Framework\App\Action\Context;
-use Magento\Framework\App\ResponseInterface;
-use Magento\Framework\Controller\Result\Redirect;
+use Magento\Checkout\Model\Session as CheckoutSession;
+use Magento\Framework\App\Action\HttpGetActionInterface;
+use Magento\Framework\Controller\Result\RedirectFactory;
 use Magento\Framework\Controller\ResultInterface;
-use Magento\Framework\UrlInterface;
-use Tabby\Checkout\Helper\Order;
+use Tabby\Checkout\Helper\Order as OrderHelper;
 
-class Cancel extends Action
+class Cancel implements HttpGetActionInterface
 {
-    protected const MESSAGE = 'Payment with Tabby is cancelled';
-
-    /**
-     * @var UrlInterface
-     */
-    protected $_urlInterface;
-
-    /**
-     * @var Session
-     */
-    protected $_checkoutSession;
-
-    /**
-     * @var Order
-     */
-    protected $_orderHelper;
-
-    /**
-     * Cancel constructor.
-     *
-     * @param Context $context
-     * @param UrlInterface $urlInterface
-     * @param Session $checkoutSession
-     * @param Order $orderHelper
-     */
     public function __construct(
-        Context $context,
-        UrlInterface $urlInterface,
-        Session $checkoutSession,
-        Order $orderHelper
+        private readonly CheckoutSession $checkoutSession,
+        private readonly OrderHelper $orderHelper,
+        private readonly RedirectFactory $resultRedirectFactory
     ) {
-        $this->_urlInterface = $urlInterface;
-        $this->_checkoutSession = $checkoutSession;
-        $this->_orderHelper = $orderHelper;
-
-        parent::__construct($context);
     }
 
-    /**
-     * Main method, order cancel logic
-     *
-     * @return ResponseInterface|Redirect|ResultInterface
-     */
-    public function execute()
+    public function execute(): ResultInterface
     {
-        if ($incrementId = $this->_checkoutSession->getLastRealOrderId()) {
-            $this->_orderHelper->cancelCurrentOrderByIncrementId($incrementId);
+        $incrementId = $this->checkoutSession->getLastRealOrderId();
+        if ($incrementId) {
+            $this->orderHelper->cancelCurrentOrderByIncrementId((string) $incrementId);
         }
 
-        return $this->resultRedirectFactory->create()->setUrl($this->_urlInterface->getUrl('checkout'));
+        return $this->resultRedirectFactory->create()->setPath('checkout');
     }
 }
+

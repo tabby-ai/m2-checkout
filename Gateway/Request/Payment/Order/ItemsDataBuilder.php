@@ -8,26 +8,10 @@ use Tabby\Checkout\Gateway\Helper\Currency as CurrencyHelper;
 
 class ItemsDataBuilder implements BuilderInterface
 {
-    /**
-     * @var imageHelper
-     */
-    protected $imageHelper;
-
-    /**
-     * @var CurrencyHelper
-     */
-    private $currencyHelper;
-
-    /*
-     * @param ImageHelper $imageHelper
-     * @param CurrencyHelper $currencyHelper
-     */
     public function __construct(
-        CurrencyHelper $currencyHelper,
-        ImageHelper $imageHelper
+        private readonly CurrencyHelper $currencyHelper,
+        private readonly ImageHelper $imageHelper
     ) {
-        $this->imageHelper = $imageHelper;
-        $this->currencyHelper = $currencyHelper;
     }
 
 
@@ -41,7 +25,10 @@ class ItemsDataBuilder implements BuilderInterface
     {
         $paymentDO = SubjectReader::readPayment($buildSubject);
 
-        $order = $paymentDO->getPayment()->getOrder();
+        $payment = $paymentDO->getPayment();
+        assert($payment instanceof \Magento\Sales\Model\Order\Payment);
+
+        $order = $payment->getOrder();
 
         return ['items' => $this->getOrderItemsData($order)];
     }
@@ -55,16 +42,19 @@ class ItemsDataBuilder implements BuilderInterface
     protected function getOrderItemsData($order)
     {
         $items = [];
+        $payment = $order->getPayment();
+        assert($payment instanceof \Magento\Sales\Model\Order\Payment);
+
         foreach ($order->getAllVisibleItems() as $item) {
             $qty = $item->getQtyOrdered() * 1;
             $items[] = [
                 'title'         => $item->getName(),
                 'description'   => $item->getDescription(),
                 'quantity'      => max(1, (int)round($qty)),
-                'unit_price'    => $order->getPayment()->formatAmount(
-                    $this->currencyHelper->getItemTabbyPrice($order, $item, 'price')
-                        - $this->currencyHelper->getItemTabbyPrice($order, $item, 'discount_amount') / $qty
-                        + $this->currencyHelper->getItemTabbyPrice($order, $item, 'tax_amount') / $qty
+                'unit_price'    => $payment->formatAmount(
+                    (float)$this->currencyHelper->getItemTabbyPrice($order, $item, 'price')
+                        - (float)$this->currencyHelper->getItemTabbyPrice($order, $item, 'discount_amount') / $qty
+                        + (float)$this->currencyHelper->getItemTabbyPrice($order, $item, 'tax_amount') / $qty
                 ),
                 'tax_amount'    => $this->currencyHelper->getItemTabbyPrice($order, $item, 'tax_amount'),
                 'reference_id'  => $item->getSku(),
@@ -99,11 +89,14 @@ class ItemsDataBuilder implements BuilderInterface
     protected function getItemCategoryName($item)
     {
         $category_name = '';
-        if ($collection = $item->getProduct()->getCategoryCollection()->addNameToResult()->setOrder('level', 'DESC')) {
-            if ($collection->getSize()) {
-                $category_name = $collection->getFirstItem()->getName();
-            }
+        $collection = $item->getProduct()->getCategoryCollection();
+        assert($collection instanceof \Magento\Catalog\Model\ResourceModel\Category\Collection);
+
+        $collection->addNameToResult()->setOrder('level', 'DESC');
+        if ($collection->getSize()) {
+            $category_name = $collection->getFirstItem()->getName();
         }
+
         return $category_name;
     }
 }

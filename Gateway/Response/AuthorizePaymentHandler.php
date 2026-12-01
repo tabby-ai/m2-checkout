@@ -38,6 +38,7 @@ class AuthorizePaymentHandler implements HandlerInterface
         $paymentDO = SubjectReader::ReadPayment($handlingSubject);
         $amount = SubjectReader::ReadAmount($handlingSubject);
 
+        /** @var \Magento\Sales\Model\Order\Payment $payment */
         $payment = $paymentDO->getPayment();
         $order = $payment->getOrder();
 

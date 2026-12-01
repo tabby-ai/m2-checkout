@@ -14,7 +14,7 @@ interface GuestOrderHistoryInformationInterface
      *
      * @param string $email
      * @param string $phone
-     * @return string
+     * @return string|mixed
      */
     public function getOrderHistory(
         $email,

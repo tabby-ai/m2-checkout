@@ -8,18 +8,9 @@ use Tabby\Checkout\Gateway\Helper\Data as DataHelper;
 
 class SecretKeyDataBuilder implements BuilderInterface
 {
-    /**
-     * @var ConfigInterface
-     */
-    private $moduleConfig;
-
-    /**
-     * @param MerchantCodeProviderInterface $merchantCodeProvider
-     */
     public function __construct(
-        ConfigInterface $moduleConfig
+        private readonly ConfigInterface $moduleConfig
     ) {
-        $this->moduleConfig = $moduleConfig;
     }
 
     /**
@@ -32,9 +23,14 @@ class SecretKeyDataBuilder implements BuilderInterface
     {
         $paymentDO = SubjectReader::readPayment($buildSubject);
 
+        $payment = $paymentDO->getPayment();
+        assert($payment instanceof \Magento\Sales\Model\Order\Payment);
+
+        $order = $payment->getOrder();
+
         return ['secret_key' => $this->moduleConfig->getValue(
             DataHelper::KEY_SECRET_KEY,
-            $paymentDO->getPayment()->getOrder()->getStoreId()
+            $order->getStoreId()
         )];
     }
 }

@@ -27,129 +27,22 @@ use Tabby\Checkout\Model\Method\Checkout;
 
 class Order extends AbstractHelper
 {
-    /**
-     * @var OrderRepositoryInterface
-     */
-    protected $orderRepository;
-
-    /**
-     * @var OrderService
-     */
-    protected $orderService;
-
-    /**
-     * @var Registry
-     */
-    protected $registry;
-
-    /**
-     * @var LockManagerDatabase
-     */
-    protected $lockManager;
-
-    /**
-     * @var Session
-     */
-    protected $session;
-
-    /**
-     * @var ManagerInterface
-     */
-    protected $messageManager;
-
-    /**
-     * @var InvoiceHelper
-     */
-    protected $invoiceHelper;
-
-    /**
-     * @var ConfigInterface
-     */
-    protected $moduleConfig;
-
-    /**
-     * @var SearchCriteriaBuilder
-     */
-    protected $searchCriteriaBuilder;
-
-    /**
-     * @var Cron
-     */
-    protected $cronHelper;
-
-    /**
-     * @var DdLog
-     */
-    protected $ddlog;
-
-    /**
-     * @var UrlInterface
-     */
-    protected $urlInterface;
-
-    /**
-     * @var \Magento\Framework\App\State
-     */
-    protected $state;
-
-    /**
-     * @param Context $context
-     * @param Session $session
-     * @param ManagerInterface $messageManager
-     * @param OrderRepositoryInterface $orderRepository
-     * @param OrderService $orderService
-     * @param InvoiceHelper $invoiceHelper
-     * @param ConfigInterface $moduleConfig
-     * @param CartRepositoryInterface $cartRepository
-     * @param SearchCriteriaBuilder $searchCriteriaBuilder
-     * @param Cron $cronHelper
-     * @param DdLog $ddlog
-     * @param Registry $registry
-     * @param LockManagerDatabase $lockManager
-     * @param UrlInterface $urlInterface
-     * @param \Magento\Framework\App\State $state
-     */
     public function __construct(
         Context $context,
-        Session $session,
-        ManagerInterface $messageManager,
-        OrderRepositoryInterface $orderRepository,
-        OrderService $orderService,
-        InvoiceHelper $invoiceHelper,
-        ConfigInterface $moduleConfig,
-        SearchCriteriaBuilder $searchCriteriaBuilder,
-        Cron $cronHelper,
-        DdLog $ddlog,
-        Registry $registry,
-        LockManagerDatabase $lockManager,
-        UrlInterface $urlInterface,
-        \Magento\Framework\App\State $state
+        private readonly Session $session,
+        private readonly ManagerInterface $messageManager,
+        private readonly OrderRepositoryInterface $orderRepository,
+        private readonly OrderService $orderService,
+        private readonly InvoiceHelper $invoiceHelper,
+        private readonly ConfigInterface $moduleConfig,
+        private readonly SearchCriteriaBuilder $searchCriteriaBuilder,
+        private readonly Cron $cronHelper,
+        private readonly DdLog $ddlog,
+        private readonly LockManagerDatabase $lockManager,
+        private readonly UrlInterface $urlInterface,
+        private readonly \Magento\Framework\App\State $state
     ) {
-        $this->session = $session;
-        $this->messageManager = $messageManager;
-        $this->orderRepository = $orderRepository;
-        $this->orderService = $orderService;
-        $this->invoiceHelper = $invoiceHelper;
-        $this->moduleConfig = $moduleConfig;
-        $this->searchCriteriaBuilder = $searchCriteriaBuilder;
-        $this->cronHelper = $cronHelper;
-        $this->ddlog = $ddlog;
-        $this->registry = $registry;
-        $this->lockManager = $lockManager;
-        $this->urlInterface = $urlInterface;
-        $this->state = $state;
         parent::__construct($context);
-    }
-
-    /**
-     * Register value in registry
-     *
-     * @param string $name
-     * @param string $value
-     */
-    public function register($name, $value)
-    {
-        $this->registry->register($name, $value);
     }
 
     /**
@@ -167,7 +60,7 @@ class Order extends AbstractHelper
                 return $this->cancelOrder($order, $comment);
             }
         } catch (Exception $e) {
-            $this->messageManager->addError($e->getMessage());
+            $this->messageManager->addErrorMessage($e->getMessage());
             $this->ddlog->log("error", "could not cancel current order", $e);
             return false;
         }
@@ -178,7 +71,7 @@ class Order extends AbstractHelper
      * Get order by increment id
      *
      * @param string $incrementId
-     * @return ?Magento\Sales\Api\Data\OrderInterface
+     * @return ?\Magento\Sales\Model\Order
      * @throws NoSuchEntityException
      */
     public function getOrderByIncrementId($incrementId)
@@ -190,6 +83,7 @@ class Order extends AbstractHelper
 
         if ($orders->getTotalCount() > 0) {
             foreach ($orders->getItems() as $order) {
+                assert($order instanceof \Magento\Sales\Model\Order);
                 return $order;
             }
         }
@@ -199,12 +93,15 @@ class Order extends AbstractHelper
     /**
      * Expire given order in case transaction not authorized or not found
      *
-     * @param Magento\Sales\Api\Data\OrderInterfsace $order
+     * @param \Magento\Sales\Api\Data\OrderInterface $order
      */
     public function expireOrder($order)
     {
         try {
-            if ($paymentId = $order->getPayment()->getAdditionalInformation(DataHelper::PAYMENT_ID_FIELD)) {
+            $payment = $order->getPayment();
+            assert($payment instanceof \Magento\Sales\Model\Order\Payment);
+
+            if ($paymentId = $payment->getAdditionalInformation(DataHelper::PAYMENT_ID_FIELD)) {
                 $payment = $order->getPayment();
                 $data = ["payment.id" => $paymentId, "order.id" => $order->getIncrementId()];
                 try {
@@ -228,7 +125,7 @@ class Order extends AbstractHelper
                 $this->cancelOrder($order, __("Order expired, no transaction available."));
             }
         } catch (Exception $e) {
-            $this->messageManager->addError($e->getMessage());
+            $this->messageManager->addErrorMessage($e->getMessage());
             $this->ddlog->log("error", "could not expire order", $e);
         }
     }
@@ -236,7 +133,7 @@ class Order extends AbstractHelper
     /**
      * Cancel order in some case logic
      *
-     * @param Magento\Sales\Api\Data\OrderInterfsace $order
+     * @param \Magento\Sales\Api\Data\OrderInterface $order
      * @param string $comment
      * @return bool
      * @throws LocalizedException
@@ -248,7 +145,8 @@ class Order extends AbstractHelper
         }
         /** @var \Magento\Sales\Model\Order $order */
         if ($order->getId() && $order->getState() != \Magento\Sales\Model\Order::STATE_CANCELED) {
-            $order->registerCancellation($comment)->cancel()->save();
+            $order->registerCancellation($comment)->cancel();
+            $this->orderRepository->save($order);
             // restore Quote when cancel order
             if ($this->state->getAreaCode() === Area::AREA_FRONTEND) {
                 $this->restoreQuote();
@@ -256,18 +154,21 @@ class Order extends AbstractHelper
 
             // delete order if needed
             if ($this->moduleConfig->getValue('order_action_failed_payment') == 'delete') {
-                if ($this->registry->registry('isSecureArea')) {
-                    $this->orderRepository->delete($order);
-                } else {
-                    $this->registry->register('isSecureArea', true);
-                    $this->orderRepository->delete($order);
-                    $this->registry->unregister('isSecureArea');
-                }
+                $this->deleteOrder($order);
             }
 
             return true;
         }
         return false;
+    }
+
+    private function deleteOrder(\Magento\Sales\Api\Data\OrderInterface $order)
+    {
+        $this->state->emulateAreaCode(
+            Area::AREA_ADMINHTML,
+            $this->orderRepository->delete(...),
+            [$order]
+        );
     }
 
     /**
@@ -283,7 +184,7 @@ class Order extends AbstractHelper
     /**
      * Add note about Rejected/Expired payment to order
      *
-     * @param StdClass $webhook
+     * @param \StdClass $webhook
      * @return bool
      */
     public function noteRejectedOrExpired($webhook)
@@ -291,13 +192,15 @@ class Order extends AbstractHelper
         try {
             // order can be expired and deleted
             if ($order = $this->getOrderByIncrementId($webhook->order->reference_id)) {
-                return $order->addStatusHistoryComment(
+                $order->addCommentToStatusHistory(
                     sprintf("Webhook payment %s status is %s.", $webhook->id, $webhook->status),
+                    false,
                     false
                 );
+                return true;
             }
         } catch (Exception $e) {
-            $this->messageManager->addError($e->getMessage());
+            $this->messageManager->addErrorMessage($e->getMessage());
             $this->ddlog->log("error", "could not add message about rejected/expired webhook for current order", $e);
             return false;
         }
@@ -327,7 +230,10 @@ class Order extends AbstractHelper
                     return true;
                 }
 
-                $order->getPayment()->authorize(true, $order->getBaseGrandTotal());
+                $payment = $order->getPayment();
+                assert($payment instanceof \Magento\Sales\Model\Order\Payment);
+
+                $payment->authorize(true, $order->getBaseGrandTotal());
 
                 $order->setState(\Magento\Sales\Model\Order::STATE_PROCESSING);
                 $order->setStatus($this->moduleConfig->getValue(DataHelper::AUTHORIZED_STATUS));
@@ -343,7 +249,7 @@ class Order extends AbstractHelper
                     $order->setStatus($order->getConfig()->getStateDefaultStatus(
                         \Magento\Sales\Model\Order::STATE_COMPLETE
                     ));
-                    $order->addStatusHistoryComment(
+                    $order->addCommentToStatusHistory(
                         "Autocomplete by Tabby",
                         $order->getConfig()->getStateDefaultStatus(\Magento\Sales\Model\Order::STATE_COMPLETE)
                     );
@@ -361,7 +267,7 @@ class Order extends AbstractHelper
                 $this->ddlog->log("error", "could not find order", null, $data);
             }
         } catch (Exception $e) {
-            $this->messageManager->addError($e->getMessage());
+            $this->messageManager->addErrorMessage($e->getMessage());
 
             $data = ["payment.id" => $paymentId];
             $this->ddlog->log("error", "could not authorize payment", $e, $data);
@@ -418,7 +324,10 @@ class Order extends AbstractHelper
      */
     public function getOrderRedirectUrl($incrementId)
     {
-        return $this->getOrderByIncrementId($incrementId)->getPayment()->getAdditionalInformation(DataHelper::TABBY_WEB_URL)
+        $payment = $this->getOrderByIncrementId($incrementId)->getPayment();
+        assert($payment instanceof \Magento\Sales\Model\Order\Payment);
+
+        return $payment->getAdditionalInformation(DataHelper::TABBY_WEB_URL)
             ?: $this->urlInterface->getUrl('tabby/result/failure');
     }
 }

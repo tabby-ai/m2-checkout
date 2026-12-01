@@ -12,7 +12,9 @@ class PaymentCurrencyValidator extends AbstractCurrencyValidator
         $response = $this->subjectReader->readResponse($validationSubject);
         $paymentDO = $this->subjectReader->readPayment($validationSubject);
 
-        $order = $paymentDO->getPayment()->getOrder();
+        /** @var \Magento\Sales\Model\Order\Payment $payment */
+        $payment = $paymentDO->getPayment();
+        $order = $payment->getOrder();
 
         if ($response['currency'] !== $this->currencyHelper->getTabbyCurrency($order)) {
             return $this->createResult(false, [__(

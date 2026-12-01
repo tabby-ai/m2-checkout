@@ -10,9 +10,10 @@ use Magento\Framework\Data\Collection\AbstractDb;
 use Magento\Framework\Model\AbstractExtensibleModel;
 use Magento\Framework\Model\Context;
 use Magento\Framework\Model\ResourceModel\AbstractResource;
-use Magento\Framework\Pricing\PriceCurrencyInterface;
 use Magento\Framework\Registry;
 use Magento\Framework\Webapi\Rest\Request as RestRequest;
+use Magento\Quote\Model\MaskedQuoteIdToQuoteIdInterface;
+use Magento\Quote\Model\ResourceModel\Quote as QuoteResource;
 use Magento\Quote\Model\QuoteFactory;
 use Magento\Quote\Model\QuoteIdMaskFactory;
 use Magento\Store\Model\StoreManagerInterface;
@@ -22,134 +23,22 @@ use Tabby\Checkout\Gateway\Helper\Meta as MetaHelper;
 use Tabby\Checkout\Model\Api\DdLog;
 use Tabby\Checkout\Model\Api\Tabby\Checkout as CheckoutApi;
 
-class SessionData extends AbstractExtensibleModel implements SessionDataInterface
+class SessionData implements SessionDataInterface
 {
-    /**
-     * @var ConfigInterface
-     */
-    protected $moduleConfig;
-
-    /**
-     * @var Session
-     */
-    protected $_checkoutSession;
-
-    /**
-     * @var RestRequest
-     */
-    protected $_request;
-
-    /**
-     * @var DdLog
-     */
-    protected $_ddlog;
-
-    /**
-     * @var StoreManagerInterface
-     */
-    protected $_storeManager;
-
-    /**
-     * @var CheckoutApi
-     */
-    protected $_checkoutApi;
-
-    /**
-     * @var QuoteFactory
-     */
-    protected $_quoteFactory;
-
-    /**
-     * @var QuoteIdMaskFactory
-     */
-    protected $_quoteIdMaskFactory;
-
-    /**
-     * @var PriceCurrencyInterface
-     */
-    protected $_priceCurrencyInterface;
-
-    /**
-     * @var MerchantCodeProvider
-     */
-    protected $merchantCodeProvider;
-
-    /**
-     * @var UserContextInterface
-     */
-    protected $userContext;
-
-    /**
-     * @var MetaHelper
-     */
-    protected $metaHelper;
-
-    /**
-     * Class constructor
-     *
-     * @param ConfigInterface $moduleConfig
-     * @param Session $checkoutSession
-     * @param RestRequest $request
-     * @param DdLog $ddlog
-     * @param StoreManagerInterface $storeManager
-     * @param CheckoutApi $checkoutApi
-     * @param QuoteFactory $quoteFactory
-     * @param QuoteIdMaskFactory $quoteIdMaskFactory
-     * @param PriceCurrencyInterface $priceCurrencyInterface
-     * @param MerchantCodeProvider $merchantCodeProvider
-     * @param UserContextInterface $userContext
-     * @param Context $context
-     * @param Registry $registry
-     * @param ExtensionAttributesFactory $extensionFactory
-     * @param AttributeValueFactory $customAttributeFactory
-     * @param MetaHelper $metaHelper
-     * @param AbstractResource|null $resource
-     * @param AbstractDb|null $resourceCollection
-     * @param array $data
-     */
     public function __construct(
-        ConfigInterface $moduleConfig,
-        Session $checkoutSession,
-        RestRequest $request,
-        DdLog $ddlog,
-        StoreManagerInterface $storeManager,
-        CheckoutApi $checkoutApi,
-        QuoteFactory $quoteFactory,
-        QuoteIdMaskFactory $quoteIdMaskFactory,
-        PriceCurrencyInterface $priceCurrencyInterface,
-        MerchantCodeProvider $merchantCodeProvider,
-        UserContextInterface $userContext,
-        Context $context,
-        Registry $registry,
-        ExtensionAttributesFactory $extensionFactory,
-        AttributeValueFactory $customAttributeFactory,
-        MetaHelper $metaHelper,
-        ?AbstractResource $resource = null,
-        ?AbstractDb $resourceCollection = null,
-        ?array $data = []
+        protected readonly ConfigInterface $moduleConfig,
+        protected readonly RestRequest $request,
+        protected readonly DdLog $ddlog,
+        protected readonly StoreManagerInterface $storeManager,
+        protected readonly CheckoutApi $checkoutApi,
+        protected readonly MaskedQuoteIdToQuoteIdInterface $maskedQuoteIdToQuoteId,
+        protected readonly QuoteFactory $quoteFactory,
+        protected readonly QuoteResource $quoteResource,
+        protected readonly QuoteIdMaskFactory $quoteIdMaskFactory,
+        protected readonly MerchantCodeProvider $merchantCodeProvider,
+        protected readonly UserContextInterface $userContext,
+        protected readonly MetaHelper $metaHelper,
     ) {
-        parent::__construct(
-            $context,
-            $registry,
-            $extensionFactory,
-            $customAttributeFactory,
-            $resource,
-            $resourceCollection,
-            $data
-        );
-
-        $this->moduleConfig = $moduleConfig;
-        $this->_checkoutSession = $checkoutSession;
-        $this->_request = $request;
-        $this->_ddlog = $ddlog;
-        $this->_storeManager = $storeManager;
-        $this->_checkoutApi = $checkoutApi;
-        $this->_quoteFactory = $quoteFactory;
-        $this->_quoteIdMaskFactory = $quoteIdMaskFactory;
-        $this->_priceCurrencyInterface = $priceCurrencyInterface;
-        $this->merchantCodeProvider = $merchantCodeProvider;
-        $this->userContext = $userContext;
-        $this->metaHelper = $metaHelper;
     }
 
     /**
@@ -157,7 +46,7 @@ class SessionData extends AbstractExtensibleModel implements SessionDataInterfac
      */
     public function createSessionForCustomer(string $cartId) : array
     {
-        $quote = $this->_quoteFactory->create()->load($cartId);
+        $quote = $this->getQuoteById($cartId);
 
         if (!$this->userContext->getUserId() || ($quote->getCustomerId() != $this->userContext->getUserId())) {
             return ['status' => 'Acceess denied.'];
@@ -170,13 +59,14 @@ class SessionData extends AbstractExtensibleModel implements SessionDataInterfac
      */
     public function createSessionForGuest(string $cartId) : array
     {
-        $quoteIdMask = $this->_quoteIdMaskFactory->create()->load($cartId, 'masked_id');
 
-        if (!$quoteIdMask || !$quoteIdMask->getQuoteId()) {
+        $quoteId = $this->maskedQuoteIdToQuoteId->execute($cartId);
+        
+        if (!$quoteId) {
             return ['status' => 'Wrong quote'];
         }
 
-        $quote = $this->_quoteFactory->create()->load($quoteIdMask->getQuoteId());
+        $quote = $this->getQuoteById($quoteId);
 
         if (!$quote->getCustomerIsGuest()) {
             return ['status' => 'Acceess denied.'];
@@ -185,14 +75,31 @@ class SessionData extends AbstractExtensibleModel implements SessionDataInterfac
         return $this->createSession($quote);
     }
 
+    private function getQuoteById($quoteId) : \Magento\Quote\Model\Quote
+    {
+        $quote = $this->quoteFactory->create();
+        $this->quoteResource->load($quote, $quoteId);
+
+        return $quote;
+    }
+
+    private function getStore() : \Magento\Store\Model\Store
+    {
+        /** @var \Magento\Store\Model\Store $store */
+        $store = $this->storeManager->getStore();
+
+        return $store;
+    }
+
     /**
      * @inheritdoc
      */
     public function createSession($quote) : array
     {
+        $data = [];
         try {
 
-            $data = json_decode($this->_request->getContent(), true);
+            $data = json_decode($this->request->getContent(), true);
             // allow use local store currency
             $data['payment'] = array_merge($data['payment'], $this->getPaymentObject($quote));
             if (!array_key_exists('buyer', $data['payment'])) {
@@ -208,8 +115,8 @@ class SessionData extends AbstractExtensibleModel implements SessionDataInterfac
             $data['payment']['meta'] = $this->metaHelper->getPaymentObjectMetaFields();
             // get right merchant code
             $data['merchant_code'] = $this->merchantCodeProvider->getMerchantCodeForCart($quote);
-            $session = $this->_checkoutApi->createSession(
-                (int)$this->_storeManager->getStore()->getStoreId(),
+            $session = $this->checkoutApi->createSession(
+                (int)$this->getStore()->getStoreId(),
                 $data
             );
             return [[
@@ -218,7 +125,7 @@ class SessionData extends AbstractExtensibleModel implements SessionDataInterfac
                 "available_products"    => $session->configuration->available_products,
             ]];
         } catch (\Exception $e) {
-            $this->_ddlog->log(
+            $this->ddlog->log(
                 'error',
                 'Error creating prescoring session',
                 $e,
@@ -234,7 +141,7 @@ class SessionData extends AbstractExtensibleModel implements SessionDataInterfac
     /**
      * Returns payment object from quote provided
      *
-     * @param \Magentj\Quote\Api\Data\QuoteInterface $quote
+     * @param \Magento\Quote\Model\Quote $quote
      * @return array
      */
     protected function getPaymentObject($quote)
@@ -262,7 +169,7 @@ class SessionData extends AbstractExtensibleModel implements SessionDataInterfac
     /**
      * Returns items from quote provided
      *
-     * @param \Magentj\Quote\Api\Data\QuoteInterface $quote
+     * @param \Magento\Quote\Model\Quote $quote
      * @return array
      */
     private function getQuoteItems($quote)
@@ -273,9 +180,9 @@ class SessionData extends AbstractExtensibleModel implements SessionDataInterfac
                 'title'         => $item->getName(),
                 'description'   => $item->getDescription(),
                 'quantity'      => $item->getQty() * 1,
-                'unit_price'    => $this->getTabbyPrice($item, 'price')
-                    - $this->getTabbyPrice($item, 'discount_amount')
-                    + $this->getTabbyPrice($item, 'tax_amount'),
+                'unit_price'    => (float)$this->getTabbyPrice($item, 'price')
+                    - (float)$this->getTabbyPrice($item, 'discount_amount')
+                    + (float)$this->getTabbyPrice($item, 'tax_amount'),
                 'tax_amount'    => $this->getTabbyPrice($item, 'tax_amount'),
                 'reference_id'  => $item->getSku(),
                 'brand'         => $item->getProduct()->getAttributeText('manufacturer') ?: null,

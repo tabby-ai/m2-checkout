@@ -12,7 +12,6 @@ class Client extends Curl
      * @param string $method
      * @param string $url
      * @param array $data
-     * @return string
      */
     public function send($method, $url, $data)
     {
@@ -20,14 +19,14 @@ class Client extends Curl
         if ($method !== HttpMethod::METHOD_GET) {
             $params = json_encode($data);
             $this->addHeader('Content-type', 'application/json');
-            $this->addHeader('Content-length', strlen($params));
+            $this->addHeader('Content-length', (string)strlen($params));
         }
 
         if ($method == HttpMethod::METHOD_PUT) {
             $this->setOptions([CURLOPT_POSTFIELDS => $params]);
         }
 
-        return $this->makeRequest($method, $url, $params);
+        $this->makeRequest($method, $url, $params);
     }
     /**
      * Request Headers getter

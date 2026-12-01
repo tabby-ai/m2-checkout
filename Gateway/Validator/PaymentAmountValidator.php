@@ -11,6 +11,7 @@ class PaymentAmountValidator extends AbstractCurrencyValidator
         $response = $this->subjectReader->readResponse($validationSubject);
         $paymentDO = $this->subjectReader->readPayment($validationSubject);
 
+        /** @var \Magento\Sales\Model\Order\Payment $payment */
         $payment = $paymentDO->getPayment();
         $order = $payment->getOrder();
 

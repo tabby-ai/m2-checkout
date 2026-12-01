@@ -16,8 +16,10 @@ class BuyerDataBuilder implements BuilderInterface
     {
         $paymentDO = SubjectReader::readPayment($buildSubject);
 
-        $order = $paymentDO->getPayment()->getOrder();
+        $payment = $paymentDO->getPayment();
+        assert($payment instanceof \Magento\Sales\Model\Order\Payment);
 
+        $order = $payment->getOrder();
         $address = $order->getShippingAddress() ?: $order->getBillingAddress();
 
         return [

@@ -2,38 +2,21 @@
 namespace Tabby\Checkout\Model\Config\Source;
 
 use Magento\Catalog\Helper\Category;
-use Magento\Framework\Option\ArrayInterface;
 
 /**
  * Source model for category selection
  */
-class Categorylist implements ArrayInterface
+class Categorylist implements \Magento\Framework\Data\OptionSourceInterface
 {
-    /**
-     * @var \Magento\Catalog\Helper\Category
-     */
-    protected $categoryHelper;
-
-    /**
-     * @var \Magento\Catalog\Model\CategoryRepository
-     */
-    protected $categoryRepository;
-
     /**
      * @var array
      */
     protected $categoryList = [];
 
-    /**
-     * @param \Magento\Catalog\Helper\Category $catalogCategory
-     * @param \Magento\Catalog\Model\CategoryRepository $categoryRepository
-     */
     public function __construct(
-        \Magento\Catalog\Helper\Category $catalogCategory,
-        \Magento\Catalog\Model\CategoryRepository $categoryRepository
+        protected readonly \Magento\Catalog\Helper\Category $categoryHelper,
+        protected readonly \Magento\Catalog\Model\CategoryRepository $categoryRepository
     ) {
-        $this->categoryHelper = $catalogCategory;
-        $this->categoryRepository = $categoryRepository;
     }
 
     /**
@@ -103,6 +86,7 @@ class Categorylist implements ArrayInterface
      */
     public function renderSubCat($cat)
     {
+        /** @var \Magento\Catalog\Model\Category */
         $categoryObj = $this->categoryRepository->get($cat->getId());
 
         $level = $categoryObj->getLevel();

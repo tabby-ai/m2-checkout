@@ -3,7 +3,7 @@ namespace Tabby\Checkout\Gateway\Helper;
 
 use Magento\Catalog\Api\Data\ProductInterface;
 use Magento\Payment\Model\MethodInterface;
-use Magento\Quote\Api\Data\CartInterface;
+use Magento\Quote\Model\Quote;
 use Tabby\Checkout\Gateway\ConfigInterface;
 
 class Availability
@@ -13,12 +13,6 @@ class Availability
      */
     private $disable_for_sku = null;
 
-    /**
-     * Check config for Tabby be active for shopping cart
-     *
-     * @param CartInterface|null $quote
-     * @return bool
-     */
     public function __construct(
         ConfigInterface $moduleConfig
     ) {
@@ -27,20 +21,18 @@ class Availability
     /**
      * Check config for Tabby be active for shopping cart
      *
-     * @param CartInterface|null $quote
+     * @param Quote $quote
      * @return bool
      */
-    public function isTabbyActiveForCart(?CartInterface $quote = null)
+    public function isTabbyActiveForCart(Quote $quote)
     {
         $result = true;
 
-        if ($quote) {
-            if (count($this->disable_for_sku) > 0) {
-                foreach ($quote->getAllVisibleItems() as $item) {
-                    if (!$this->isTabbyActiveForProduct($item->getProduct())) {
-                        $result = false;
-                        break;
-                    }
+        if (count($this->disable_for_sku) > 0) {
+            foreach ($quote->getAllVisibleItems() as $item) {
+                if (!$this->isTabbyActiveForProduct($item->getProduct())) {
+                    $result = false;
+                    break;
                 }
             }
         }
@@ -51,7 +43,7 @@ class Availability
     /**
      * Check config for Tabby be active for product
      *
-     * @param Product $product
+     * @param ProductInterface $product
      * @return bool
      */
     public function isTabbyActiveForProduct(ProductInterface $product)

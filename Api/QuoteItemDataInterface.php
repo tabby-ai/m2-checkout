@@ -13,15 +13,15 @@ interface QuoteItemDataInterface
      * Retrive quote items data for Guests
      *
      * @param string $cartId
-     * @return string
+     * @return array
      */
-    public function getGuestQuoteItemData($cartId);
+    public function getGuestQuoteItemData($cartId) : array;
 
     /**
      * Retrive quote items data for Customers
      *
      * @param string $cartId
-     * @return string
+     * @return array
      */
-    public function getQuoteItemData($cartId);
+    public function getQuoteItemData($cartId) : array;
 }

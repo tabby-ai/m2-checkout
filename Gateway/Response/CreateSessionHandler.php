@@ -40,6 +40,7 @@ class CreateSessionHandler implements HandlerInterface
 
         $paymentDO = $handlingSubject['payment'];
 
+        /** @var \Magento\Sales\Model\Order\Payment $payment */
         $payment = $paymentDO->getPayment();
 
         $payment->setIsTransactionClosed(false);

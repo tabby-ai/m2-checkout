@@ -23,7 +23,10 @@ class Currency
 
     public function getIsInLocalCurrency(OrderInterface $order): bool
     {
-        return (bool)($order->getPayment()->getAdditionalInformation(self::TABBY_CURRENCY_FIELD) == 'order');
+        $payment = $order->getPayment();
+        assert($payment instanceof \Magento\Sales\Model\Order\Payment);
+
+        return (bool)($payment->getAdditionalInformation(self::TABBY_CURRENCY_FIELD) == 'order');
     }
     public function getTabbyCurrency(OrderInterface $order): string
     {

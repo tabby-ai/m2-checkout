@@ -7,18 +7,9 @@ use Tabby\Checkout\Gateway\Helper\Currency as CurrencyHelper;
 
 class DiscountAmountDataBuilder implements BuilderInterface
 {
-    /**
-     * @var CurrencyHelper
-     */
-    private $currencyHelper;
-
-    /**
-     * @param DomainHelper $domainHelper
-     */
     public function __construct(
-        CurrencyHelper $currencyHelper
+        private readonly CurrencyHelper $currencyHelper
     ) {
-        $this->currencyHelper = $currencyHelper;
     }
 
     /**
@@ -31,20 +22,23 @@ class DiscountAmountDataBuilder implements BuilderInterface
     {
         $paymentDO = SubjectReader::readPayment($buildSubject);
 
-        $order = $paymentDO->getPayment()->getOrder();
+        $payment = $paymentDO->getPayment();
+        assert($payment instanceof \Magento\Sales\Model\Order\Payment);
+
+        $order = $payment->getOrder();
 
         // recalculate discount based on Tabby rules
         //return ['discount_amount' => (string)$this->currencyHelper->getTabbyPrice($order, 'discount_amount')];
         $items_price = 0;
         foreach ($order->getAllVisibleItems() as $item) {
             $qty = $item->getQtyOrdered() * 1;
-            $items_price +=  $qty * ($this->currencyHelper->getItemTabbyPrice($order, $item, 'price')
-                        - $this->currencyHelper->getItemTabbyPrice($order, $item, 'discount_amount') / $qty
-                        + $this->currencyHelper->getItemTabbyPrice($order, $item, 'tax_amount') / $qty);
+            $items_price +=  $qty * ((float)$this->currencyHelper->getItemTabbyPrice($order, $item, 'price')
+                        - (float)$this->currencyHelper->getItemTabbyPrice($order, $item, 'discount_amount') / $qty
+                        + (float)$this->currencyHelper->getItemTabbyPrice($order, $item, 'tax_amount') / $qty);
         }
-        $shipping = $this->currencyHelper->getTabbyPrice($order, 'shipping_incl_tax');
-        $grand_total = $this->currencyHelper->getTabbyPrice($order, 'grand_total');
+        $shipping = (float)$this->currencyHelper->getTabbyPrice($order, 'shipping_incl_tax');
+        $grand_total = (float)$this->currencyHelper->getTabbyPrice($order, 'grand_total');
         $discount = max(0, $items_price + $shipping - $grand_total);
-        return ['discount_amount' => $order->getPayment()->formatAmount($discount)];
+        return ['discount_amount' => $payment->formatAmount($discount)];
     }
 }

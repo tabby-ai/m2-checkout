@@ -106,14 +106,14 @@ class DdLog
             $this->send($log_data);
         } catch (\Exception $e) {
             // do not generate any exceptions
-            $e->getCode();
+            //$e->getCode();
         }
     }
 
     /**
      * Send data to datadog
      *
-     * @param array $log_data
+     * @param string|false $log_data
      */
     private function send($log_data)
     {

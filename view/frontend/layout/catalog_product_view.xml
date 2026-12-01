@@ -9,13 +9,17 @@
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <body>
         <referenceContainer name="product.info.main">
-            <block class="Tabby\Checkout\Block\Product\View\Promotion"
+            <block class="Magento\Framework\View\Element\Template"
                    name="product.info.tabby.promotion"
                    as="product_tabby_promotion"
                    ifconfig="tabby/tabby_api/product_promotions"
                    template="Tabby_Checkout::product/promotion.phtml"
                    cacheable="true"
-                   after="product.info.price" />
+                   after="product.info.price">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Tabby\Checkout\ViewModel\Promotion</argument>
+                </arguments>
+            </block>
         </referenceContainer>
     </body>
 </page>

@@ -13,26 +13,10 @@ use Tabby\Checkout\Gateway\Helper\Transaction as TransactionHelper;
 
 class FetchTransactionInfoHandler implements HandlerInterface
 {
-    /*
-     * var SearchCriteriaBuilder
-     */
-    protected $searchCriteriaBuilder;
-
-    /*
-     * var TransactionRepositoryInterface
-     */
-    protected $transactionRepository;
-
-    /**
-     * @param SearchCriteriaBuilder $searchCriteriaBuilder
-     * @param TransactionRepositoryInterface $transactionRepository
-     */
     public function __construct(
-        SearchCriteriaBuilder $searchCriteriaBuilder,
-        TransactionRepositoryInterface $transactionRepository
+        protected readonly SearchCriteriaBuilder $searchCriteriaBuilder,
+        protected readonly TransactionRepositoryInterface $transactionRepository
     ) {
-        $this->searchCriteriaBuilder = $searchCriteriaBuilder;
-        $this->transactionRepository = $transactionRepository;
     }
 
     /**
@@ -46,6 +30,7 @@ class FetchTransactionInfoHandler implements HandlerInterface
     {
         $paymentDO = SubjectReader::ReadPayment($handlingSubject);
 
+        /** @var \Magento\Sales\Model\Order\Payment $payment */
         $payment = $paymentDO->getPayment();
         $transactionId = $handlingSubject['transactionId'];
         

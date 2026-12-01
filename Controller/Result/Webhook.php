@@ -1,49 +1,34 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tabby\Checkout\Controller\Result;
 
-use Magento\Framework\App\Action\Context;
-use Magento\Framework\App\ResponseInterface;
-use Magento\Framework\Controller\ResultFactory;
+use Magento\Framework\App\Request\Http as HttpRequest;
+use Magento\Framework\Controller\Result\JsonFactory;
 use Magento\Framework\Controller\ResultInterface;
-use Magento\Framework\View\Result\Layout;
 use Tabby\Checkout\Api\WebhookProcessorInterface;
 use Tabby\Checkout\Controller\CsrfCompatibility;
 
 class Webhook extends CsrfCompatibility
 {
-    /**
-     * @var WebhookProcessorInterface
-     */
-    protected $webhookProcessor;
-
-    /**
-     * Webhook constructor.
-     *
-     * @param Context $context
-     * @param WebhookProcessorInterface $webhookProcessor
-     */
     public function __construct(
-        Context $context,
-        WebhookProcessorInterface $webhookProcessor
+        private readonly HttpRequest $request,
+        private readonly WebhookProcessorInterface $webhookProcessor,
+        private readonly JsonFactory $resultJsonFactory
     ) {
-        $this->webhookProcessor = $webhookProcessor;
-
-        parent::__construct($context);
     }
 
-    /**
-     * Webhook process method
-     *
-     * @return ResponseInterface|ResultInterface|Layout
-     */
-    public function execute()
+    public function execute(): ResultInterface
     {
-        $webhook = $this->getRequest()->getContent();
+        $webhook = (string) $this->request->getContent();
 
-        $json = $this->resultFactory->create(ResultFactory::TYPE_JSON);
-        $json->setData(['success' => $this->webhookProcessor->processPaymentUpdate($webhook)]);
+        $json = $this->resultJsonFactory->create();
+        $json->setData([
+            'success' => $this->webhookProcessor->processPaymentUpdate($webhook),
+        ]);
 
         return $json;
     }
 }
+

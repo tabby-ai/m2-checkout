@@ -2,7 +2,7 @@
 
 namespace Tabby\Checkout\Model\Config\Source;
 
-class DescriptionType implements \Magento\Framework\Option\ArrayInterface
+class DescriptionType implements \Magento\Framework\Data\OptionSourceInterface
 {
     public const OPTION_DESC_PW = 0;
     public const OPTION_DESC_P = 1;

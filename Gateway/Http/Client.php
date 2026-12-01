@@ -17,8 +17,7 @@ class Client extends TabbyAPI implements ClientInterface
     const I_S_ERROR = 500;
 
     /**
-     * @var array
-     */
+     * var array
     private $results = [
         self::SUCCESS,
         self::BAD_DATA,
@@ -27,6 +26,7 @@ class Client extends TabbyAPI implements ClientInterface
         self::NOT_FOUND,
         self::I_S_ERROR
     ];
+*/
 
     /**
      * Places request to gateway. Returns result as ENV array

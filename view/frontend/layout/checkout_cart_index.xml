@@ -3,14 +3,16 @@
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <body>
         <referenceContainer name="cart.summary">
-            <block class="Tabby\Checkout\Block\Product\View\Promotion"
+            <block class="Magento\Framework\View\Element\Template"
                    name="checkout.cart.tabby.promotion"
                    as="cart_tabby_promotion"
                    ifconfig="tabby/tabby_api/cart_promotions"
                    template="Tabby_Checkout::checkout/cart/promotion.phtml"
                    cacheable="false"
                    before="checkout.cart.methods.bottom">
-                <action method="setIsOnShoppingCartPage" />
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Tabby\Checkout\ViewModel\CartPromotion</argument>
+                </arguments>
             </block>
         </referenceContainer>
     </body>

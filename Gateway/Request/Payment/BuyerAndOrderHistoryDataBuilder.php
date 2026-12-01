@@ -10,47 +10,21 @@ use Tabby\Checkout\Model\Checkout\Payment\OrderHistory;
 
 class BuyerAndOrderHistoryDataBuilder implements BuilderInterface
 {
-    /**
-     * @var CustomerRepository
-     */
-    private $customerRepository;
-
-    /**
-     * @var BuyerHistory
-     */
-    private $buyerHistory;
-
-    /**
-     * @var OrderHistory
-     */
-    private $orderHistory;
-
-    /**
-     * @param CustomerRepository $customerRepository
-     * @param BuyerHistory $buyerHistory
-     * @param OrderHistory $orderHistory
-     */
     public function __construct(
-        CustomerRepository $customerRepository,
-        BuyerHistory $buyerHistory,
-        OrderHistory $orderHistory
+        private readonly CustomerRepository $customerRepository,
+        private readonly BuyerHistory $buyerHistory,
+        private readonly OrderHistory $orderHistory
     ) {
-        $this->customerRepository = $customerRepository;
-        $this->buyerHistory = $buyerHistory;
-        $this->orderHistory = $orderHistory;
     }
 
-    /**
-     * Build buyer array for request payment object
-     *
-     * @param  array $buildSubject
-     * @return array
-     */
     public function build(array $buildSubject): array
     {
         $paymentDO = SubjectReader::readPayment($buildSubject);
 
-        $order = $paymentDO->getPayment()->getOrder();
+        $payment = $paymentDO->getPayment();
+        assert($payment instanceof \Magento\Sales\Model\Order\Payment);
+
+        $order = $payment->getOrder();
 
         $address = $order->getShippingAddress() ?: $order->getBillingAddress();
 

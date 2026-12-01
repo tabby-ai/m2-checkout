@@ -1,45 +1,81 @@
 <?php
+
+declare(strict_types=1);
+
 namespace Tabby\Checkout\Gateway\Request;
 
+use Magento\Framework\App\RequestInterface;
+use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Payment\Gateway\Helper\SubjectReader;
-use Tabby\Checkout\Gateway\Request\CaptureDataBuilder;
+use Magento\Sales\Api\CreditmemoRepositoryInterface;
+use Magento\Sales\Api\Data\CreditmemoInterface;
+use Magento\Sales\Api\InvoiceRepositoryInterface;
+use Magento\Sales\Model\Order\Creditmemo;
+use Magento\Sales\Model\Order\Payment;
+use Tabby\Checkout\Gateway\Helper\Currency as CurrencyHelper;
 
 class RefundDataBuilder extends CaptureDataBuilder
 {
+    public function __construct(
+        CurrencyHelper $currencyHelper,
+        RequestInterface $request,
+        InvoiceRepositoryInterface $invoiceRepository,
+        private readonly CreditmemoRepositoryInterface $creditmemoRepository
+    ) {
+        parent::__construct($currencyHelper, $request, $invoiceRepository);
+    }
+
     /**
-     * Build payment array for request
-     *
-     * @param  array $buildSubject
-     * @return array
+     * @param array<string, mixed> $buildSubject
+     * @return array<string, mixed>
      */
     public function build(array $buildSubject): array
     {
         $paymentDO = SubjectReader::readPayment($buildSubject);
+        $payment = $paymentDO->getPayment();
+
+        /** @var CreditmemoInterface|null $creditmemo */
         $creditmemo = $buildSubject['creditmemo'] ?? null;
 
-        if (!$creditmemo) {
-            $creditmemo = $paymentDO->getPayment()->getCreditmemo();
+        if (!$creditmemo && $payment instanceof Payment) {
+            $creditmemo = $payment->getCreditmemo();
         }
 
         if (!$creditmemo) {
-            $creditmemo = $this->registry->registry('current_creditmemo');
+            $creditmemo = $this->resolveCreditmemoFromRequest();
         }
 
-        if (!$creditmemo) {
+        if (!$creditmemo instanceof Creditmemo) {
             $amount = SubjectReader::readAmount($buildSubject);
             return [
-                'amount' => $paymentDO->getPayment()->formatAmount($amount)
+                'amount' => $payment instanceof Payment ? $payment->formatAmount($amount) : $amount,
             ];
         }
 
+        $invoice = $creditmemo->getInvoice();
+
         return [
             'amount' => $this->currencyHelper->getTabbyPrice($creditmemo, 'grand_total'),
-            'capture_id' => $creditmemo->getInvoice()->getTransactionId(),
+            'capture_id' => $invoice ? $invoice->getTransactionId() : null,
             'tax_amount' => $this->currencyHelper->getTabbyPrice($creditmemo, 'tax_amount'),
             'shipping_amount' => $this->currencyHelper->getTabbyPrice($creditmemo, 'shipping_amount'),
-            'discount_amount' => ltrim($this->currencyHelper->getTabbyPrice($creditmemo, 'discount_amount'), '-'),
+            'discount_amount' => ltrim((string) $this->currencyHelper->getTabbyPrice($creditmemo, 'discount_amount'), '-'),
             'created_at' => null,
-            'items' => $this->getItems($creditmemo)
+            'items' => $this->getItems($creditmemo),
         ];
+    }
+
+    private function resolveCreditmemoFromRequest(): ?CreditmemoInterface
+    {
+        $creditmemoId = (int) $this->request->getParam('creditmemo_id');
+        if ($creditmemoId <= 0) {
+            return null;
+        }
+
+        try {
+            return $this->creditmemoRepository->get($creditmemoId);
+        } catch (NoSuchEntityException) {
+            return null;
+        }
     }
 }

@@ -7,7 +7,7 @@ use Tabby\Checkout\Gateway\Helper\Data as DataHelper;
 /**
  * Allowed services drop-down config model
  */
-class Services implements \Magento\Framework\Option\ArrayInterface
+class Services implements \Magento\Framework\Data\OptionSourceInterface
 {
 
     /**

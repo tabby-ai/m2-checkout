@@ -19,7 +19,5 @@ class CloseHandler implements HandlerInterface
         $payment = $paymentDO->getPayment();
 
         $payment->setIsTransactionClosed(true);
-
-        return $this;
     }
 }

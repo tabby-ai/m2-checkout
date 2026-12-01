@@ -37,15 +37,17 @@ class AggregateCode implements DataPatchInterface
     /**
      * Do Upgrade
      *
-     * @return void
+     * @return $this
      */
     public function apply()
     {
         $this->moduleDataSetup->startSetup();
 
-        $this->configWriter->save('tabby/tabby_api/aggregate_code', 1);
+        $this->configWriter->save('tabby/tabby_api/aggregate_code', '1');
 
         $this->moduleDataSetup->endSetup();
+
+        return $this;
     }
 
     /**

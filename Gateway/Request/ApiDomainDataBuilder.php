@@ -8,25 +8,10 @@ use Tabby\Checkout\Gateway\Helper\Currency as CurrencyHelper;
 
 class ApiDomainDataBuilder implements BuilderInterface
 {
-    /**
-     * @var DomainHelper
-     */
-    private $domainHelper;
-
-    /**
-     * @var CurrencyHelper
-     */
-    private $currencyHelper;
-
-    /**
-     * @param DomainHelper $domainHelper
-     */
     public function __construct(
-        CurrencyHelper $currencyHelper,
-        DomainHelper $domainHelper
+        private readonly CurrencyHelper $currencyHelper,
+        private readonly DomainHelper $domainHelper
     ) {
-        $this->currencyHelper = $currencyHelper;
-        $this->domainHelper = $domainHelper;
     }
 
     /**
@@ -39,8 +24,11 @@ class ApiDomainDataBuilder implements BuilderInterface
     {
         $paymentDO = SubjectReader::readPayment($buildSubject);
 
+        $payment = $paymentDO->getPayment();
+        assert($payment instanceof \Magento\Sales\Model\Order\Payment);
+
         return ['api_domain' => $this->domainHelper->getTabbyDomainByCurrencyCode(
-            (string)$this->currencyHelper->getTabbyCurrency($paymentDO->getPayment()->getOrder())
+            (string)$this->currencyHelper->getTabbyCurrency($payment->getOrder())
         )];
     }
 }

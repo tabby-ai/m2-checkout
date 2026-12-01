@@ -76,11 +76,12 @@ class WebhookService
     {
         try {
             foreach ($this->_storeManager->getWebsites(false, true) as $websiteCode => $website) {
+                assert($website instanceof \Magento\Store\Model\Website);
                 $this->checkWebhooks($website);
             }
         } catch (LocalizedException $e) {
             // ignore exceptions
-            $e->getCode();
+            //$e->getCode();
         }
     }
 
@@ -99,6 +100,7 @@ class WebhookService
         $stores = $this->_storeManager->getStores();
         $register_hooks = [];
         foreach ($stores as $store) {
+            assert($store instanceof \Magento\Store\Model\Store);
             if ($store->getWebsiteId() != $website->getId()) {
                 continue;
             }
@@ -115,6 +117,7 @@ class WebhookService
         }
         foreach ($register_hooks as $groupId => $currencies) {
             $group = $this->_storeManager->getGroup($groupId);
+            assert($group instanceof \Magento\Store\Model\Group);
             $webhookUrl = $this->_urlHelper->getUrl('rest/V1/tabby/webhook', [
                 '_path' => 'enquiry',
                 '_secure' => true,
@@ -145,7 +148,7 @@ class WebhookService
     /**
      * Get base merchant code for store group
      *
-     * @param int $group
+     * @param \Magento\Store\Model\Group $group
      * @return string
      */
     private function getMerchantCode($group)

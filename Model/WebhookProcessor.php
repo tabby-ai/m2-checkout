@@ -1,192 +1,117 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tabby\Checkout\Model;
 
-use Magento\Authorization\Model\UserContextInterface;
-use Magento\Framework\Api\AttributeValueFactory;
-use Magento\Framework\Api\ExtensionAttributesFactory;
-use Magento\Framework\Data\Collection\AbstractDb;
-use Magento\Framework\Model\AbstractExtensibleModel;
-use Magento\Framework\Model\Context;
-use Magento\Framework\Model\ResourceModel\AbstractResource;
-use Magento\Framework\Registry;
+use Exception;
 use Magento\Framework\Webapi\Rest\Request as RestRequest;
+use Magento\Sales\Model\Order as SalesOrder;
 use Magento\Store\Model\App\Emulation;
 use Magento\Store\Model\StoreManagerInterface;
+use stdClass;
 use Tabby\Checkout\Api\WebhookProcessorInterface;
-use Tabby\Checkout\Helper\Order;
+use Tabby\Checkout\Helper\Order as OrderHelper;
 use Tabby\Checkout\Model\Api\DdLog;
-use Tabby\Checkout\Model\Api\Tabby\Payments as PaymentApi;
 
-class WebhookProcessor extends AbstractExtensibleModel implements WebhookProcessorInterface
+class WebhookProcessor implements WebhookProcessorInterface
 {
-    /**
-     * @var Order
-     */
-    protected $_orderHelper;
-
-    /**
-     * @var UserContextInterface
-     */
-    protected $_userContext;
-
-    /**
-     * @var RestRequest
-     */
-    protected $_request;
-
-    /**
-     * @var PaymentApi
-     */
-    protected $_paymentApi;
-
-    /**
-     * Class constructor
-     *
-     * @param UserContextInterface $userContext
-     * @param Order $orderHelper
-     * @param RestRequest $request
-     * @param DdLog $ddlog
-     * @param StoreManagerInterface $storeManager
-     * @param Emulation $emulation
-     * @param PaymentApi $paymentApi
-     * @param Context $context
-     * @param Registry $registry
-     * @param ExtensionAttributesFactory $extensionFactory
-     * @param AttributeValueFactory $customAttributeFactory
-     * @param AbstractResource|null $resource
-     * @param AbstractDb|null $resourceCollection
-     * @param array $data
-     */
     public function __construct(
-        UserContextInterface $userContext,
-        Order $orderHelper,
-        RestRequest $request,
-        DdLog $ddlog,
-        StoreManagerInterface $storeManager,
-        Emulation $emulation,
-        PaymentApi $paymentApi,
-        Context $context,
-        Registry $registry,
-        ExtensionAttributesFactory $extensionFactory,
-        AttributeValueFactory $customAttributeFactory,
-        ?AbstractResource $resource = null,
-        ?AbstractDb $resourceCollection = null,
-        ?array $data = []
+        private readonly OrderHelper $orderHelper,
+        private readonly RestRequest $request,
+        private readonly DdLog $ddlog,
+        private readonly StoreManagerInterface $storeManager,
+        private readonly Emulation $emulation
     ) {
-        parent::__construct(
-            $context,
-            $registry,
-            $extensionFactory,
-            $customAttributeFactory,
-            $resource,
-            $resourceCollection,
-            $data
-        );
-
-        $this->_userContext = $userContext;
-        $this->_request = $request;
-        $this->_ddlog = $ddlog;
-        $this->_orderHelper = $orderHelper;
-        $this->_storeManager = $storeManager;
-        $this->_emulation = $emulation;
-        $this->_paymentApi = $paymentApi;
     }
 
     /**
-     * @inheritdoc
+     * @param string $id
+     * @param string $status
      */
-    public function process($id, $status) : string
+    public function process($id, $status): string
     {
-        $webhook = $this->_request->getContent();
+        $webhook = (string) $this->request->getContent();
 
         return $this->processPaymentUpdate($webhook) ? 'success' : 'failed';
     }
 
     /**
-     * @inheritdoc
+     * @param string $webhook
      */
-    public function processPaymentUpdate($webhook) : bool
+    public function processPaymentUpdate($webhook): bool
     {
         $emulation = false;
         $result = true;
-        try {
-            $webhook = json_decode($webhook);
+        $decodedWebhook = null;
 
-            if (is_object($webhook)) {
+        try {
+            $decodedWebhook = json_decode($webhook);
+
+            if ($decodedWebhook instanceof stdClass) {
+                $paymentId = property_exists($decodedWebhook, 'id') ? (string) $decodedWebhook->id : '';
                 $data = [
-                    'payment.id' => $webhook->id,
-                    'content' => $webhook,
+                    'payment.id' => $paymentId,
+                    'content' => $decodedWebhook,
                 ];
-                if (!property_exists($webhook, 'order') || !is_object($webhook->order)
-                    || !property_exists($webhook->order, 'reference_id')) {
-                    $this->_ddlog->log("info", "webhook received - no reference id - ignored", null, $data);
+
+                if (!property_exists($decodedWebhook, 'order')
+                    || !$decodedWebhook->order instanceof stdClass
+                    || !property_exists($decodedWebhook->order, 'reference_id')
+                ) {
+                    $this->ddlog->log('info', 'webhook received - no reference id - ignored', null, $data);
                     return false;
                 }
 
-                $data['order.reference_id'] = $webhook->order->reference_id;
-                $this->_ddlog->log("info", "webhook received", null, $data);
+                $referenceId = (string) $decodedWebhook->order->reference_id;
+                $data['order.reference_id'] = $referenceId;
+                $this->ddlog->log('info', 'webhook received', null, $data);
 
-                $order = $this->_orderHelper->getOrderByIncrementId($webhook->order->reference_id);
+                $order = $this->orderHelper->getOrderByIncrementId($referenceId);
                 if (!$order || !in_array($order->getState(), [
-                    \Magento\Sales\Model\Order::STATE_PENDING_PAYMENT,
-                    \Magento\Sales\Model\Order::STATE_NEW
-                ])) {
+                    SalesOrder::STATE_PENDING_PAYMENT,
+                    SalesOrder::STATE_NEW,
+                ], true)) {
                     return true;
                 }
-                // emulate order store if needed
-                if (($storeId = $this->_orderHelper->getOrderStoreId($webhook->order->reference_id)) !==
-                    $this->_storeManager->getStore()->getId()) {
-                    $this->_emulation->startEnvironmentEmulation($storeId);
+
+                $storeId = (int) $this->orderHelper->getOrderStoreId($referenceId);
+                if ($storeId !== (int) $this->storeManager->getStore()->getId()) {
+                    $this->emulation->startEnvironmentEmulation($storeId);
                     $emulation = true;
                 }
 
-                if (is_object($webhook) && $this->isAuthorized($webhook)) {
-                    $this->_orderHelper->authorizeOrder($webhook->order->reference_id, $webhook->id, 'webhook');
-                } elseif ($this->isRejectedOrExpired($webhook)) {
-                    $this->_orderHelper->noteRejectedOrExpired($webhook);
+                if ($this->isAuthorized($decodedWebhook)) {
+                    $this->orderHelper->authorizeOrder($referenceId, $paymentId, 'webhook');
+                } elseif ($this->isRejectedOrExpired($decodedWebhook)) {
+                    $this->orderHelper->noteRejectedOrExpired($decodedWebhook);
                 } else {
-                    $this->_ddlog->log("error", "webhook ignored", null, ['data' => $webhook]);
+                    $this->ddlog->log('error', 'webhook ignored', null, ['data' => $decodedWebhook]);
                 }
             } else {
-                $this->_ddlog->log("error", "webhook wrong", null, ['data' => $webhook]);
+                $this->ddlog->log('error', 'webhook wrong', null, ['data' => $webhook]);
             }
-        } catch (\Exception $e) {
-            $this->_ddlog->log("error", "webhook error", $e, ['data' => $webhook]);
+        } catch (Exception $e) {
+            $this->ddlog->log('error', 'webhook error', $e, ['data' => $decodedWebhook ?? $webhook]);
             $result = false;
         } finally {
             if ($emulation) {
-                $this->_emulation->stopEnvironmentEmulation();
+                $this->emulation->stopEnvironmentEmulation();
             }
         }
+
         return $result;
     }
 
-    /**
-     * Check for rejected or expired event
-     *
-     * @param \StdClass $webhook
-     * @return bool
-     */
-    protected function isRejectedOrExpired($webhook)
+    protected function isRejectedOrExpired(stdClass $webhook): bool
     {
-        if (property_exists($webhook, 'status') && in_array(strtoupper($webhook->status), ['REJECTED', 'EXPIRED'])) {
-            return true;
-        }
-        return false;
+        return property_exists($webhook, 'status')
+            && in_array(strtoupper((string) $webhook->status), ['REJECTED', 'EXPIRED'], true);
     }
 
-    /**
-     * Check for authorized event
-     *
-     * @param \StdClass $webhook
-     * @return bool
-     */
-    protected function isAuthorized($webhook)
+    protected function isAuthorized(stdClass $webhook): bool
     {
-        if (property_exists($webhook, 'status') && in_array(strtoupper($webhook->status), ['AUTHORIZED', 'CLOSED'])) {
-            return true;
-        }
-        return false;
+        return property_exists($webhook, 'status')
+            && in_array(strtoupper((string) $webhook->status), ['AUTHORIZED', 'CLOSED'], true);
     }
 }

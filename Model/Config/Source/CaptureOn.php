@@ -5,7 +5,7 @@ namespace Tabby\Checkout\Model\Config\Source;
 /**
  * Source model for capture on setting
  */
-class CaptureOn implements \Magento\Framework\Option\ArrayInterface
+class CaptureOn implements \Magento\Framework\Data\OptionSourceInterface
 {
     /**
      * Returns configuration options

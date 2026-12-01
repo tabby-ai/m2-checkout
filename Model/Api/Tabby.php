@@ -20,11 +20,6 @@ class Tabby
     protected const API_PATH = '';
 
     /**
-     * @var DdLog
-     */
-    protected $ddlog;
-
-    /**
      * @var Array
      */
     protected $_secretKey = [];
@@ -35,42 +30,16 @@ class Tabby
     protected $_headers = [];
 
     /**
-     * @var ConfigInterface
-     */
-    protected $moduleConfig;
-
-    /**
-     * @var DomainHelper
-     */
-    protected $domainHelper;
-
-    /**
      * @var string
      */
     protected $_country = 'AE';
 
-    /*
-     * @var HttpClient
-     */
-    protected $client;
-
-    /**
-     * @param ConfigInterface $moduleConfig
-     * @param DomainHelper $domainHelper
-     * @param HttpClient $client
-     * @param DdLog $ddlog
-     * @SuppressWarnings(PHPMD.ExcessiveParameterList)
-     */
     public function __construct(
-        ConfigInterface $moduleConfig,
-        DomainHelper $domainHelper,
-        HttpClient $client,
-        DdLog $ddlog
+        protected readonly ConfigInterface $moduleConfig,
+        protected readonly DomainHelper $domainHelper,
+        protected readonly HttpClient $client,
+        protected readonly DdLog $ddlog
     ) {
-        $this->moduleConfig = $moduleConfig;
-        $this->domainHelper = $domainHelper;
-        $this->client = $client;
-        $this->ddlog = $ddlog;
     }
 
     /**
@@ -193,9 +162,7 @@ class Tabby
      */
     public function setCurrency($currency)
     {
-        if ($currency !== null) {
-            $country = substr($currency, 0, 2);
-        }
+        $country = substr($currency, 0, 2);
 
         return $this->setCountry($country);
     }

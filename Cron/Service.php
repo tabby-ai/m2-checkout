@@ -4,7 +4,6 @@ namespace Tabby\Checkout\Cron;
 
 use Magento\Framework\Api\SearchCriteriaBuilder;
 use Magento\Framework\Stdlib\DateTime\TimezoneInterface;
-use Magento\Sales\Api\Data\OrderSearchResultInterface;
 use Magento\Sales\Api\OrderRepositoryInterface;
 use Magento\Sales\Model\Order;
 use Tabby\Checkout\Gateway\ConfigInterface;
@@ -13,7 +12,7 @@ use Tabby\Checkout\Gateway\Helper\Data as DataHelper;
 class Service
 {
     /**
-     * @var null|OrderSearchResultInterface
+     * @var null|\Magento\Sales\Api\Data\OrderInterface[]
      */
     protected $orders = null;
 
@@ -83,7 +82,7 @@ class Service
     /**
      * Builds pending payment orders collection
      *
-     * @return OrderSearchResultInterface
+     * @return \Magento\Sales\Api\Data\OrderInterface[]
      */
     protected function getOrderCollection()
     {
@@ -111,7 +110,7 @@ class Service
                 ->addFilter('created_at', $to, 'lt')
                 ->create();
 
-            $this->orders = $this->orderRepository->getList($searchCriteria);
+            $this->orders = $this->orderRepository->getList($searchCriteria)->getItems();
         }
         return $this->orders;
     }

@@ -4,7 +4,7 @@ namespace Tabby\Checkout\Model\Config\Source;
 /**
  * Source model class for action on payment failed event
  */
-class ConfigOrderActionFailedPayment implements \Magento\Framework\Option\ArrayInterface
+class ConfigOrderActionFailedPayment implements \Magento\Framework\Data\OptionSourceInterface
 {
     /**
      * Options getter

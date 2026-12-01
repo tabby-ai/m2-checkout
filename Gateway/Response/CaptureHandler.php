@@ -1,91 +1,109 @@
 <?php
+
+declare(strict_types=1);
+
 namespace Tabby\Checkout\Gateway\Response;
 
-use Magento\Framework\Registry;
-use Magento\Payment\Gateway\Data\PaymentDataObjectInterface;
+use Magento\Framework\App\RequestInterface;
+use Magento\Framework\Exception\NoSuchEntityException;
+use Magento\Payment\Gateway\Helper\SubjectReader;
 use Magento\Payment\Gateway\Response\HandlerInterface;
-use Magento\Framework\Exception\LocalizedException;
+use Magento\Sales\Api\Data\InvoiceInterface;
+use Magento\Sales\Api\InvoiceRepositoryInterface;
+use Magento\Sales\Model\Order;
+use Magento\Sales\Model\Order\Invoice;
+use Magento\Sales\Model\Order\Payment;
 use Tabby\Checkout\Gateway\Helper\Currency as CurrencyHelper;
 
 class CaptureHandler implements HandlerInterface
 {
-    /**
-     * @var Registry
-     */
-    protected $registry;
-
-    /**
-     * @var CurrencyHelper
-     */
-    protected $currencyHelper;
-
-    /**
-     * @param Registry $registry
-     * @param CurrencyHelper $currencyHelper
-     */
     public function __construct(
-        Registry $registry,
-        CurrencyHelper $currencyHelper
+        protected readonly CurrencyHelper $currencyHelper,
+        private readonly RequestInterface $request,
+        private readonly InvoiceRepositoryInterface $invoiceRepository
     ) {
-        $this->registry = $registry;
-        $this->currencyHelper = $currencyHelper;
     }
 
     /**
-     * Handles transaction id
-     *
-     * @param array $handlingSubject
-     * @param array $response
-     * @return void
+     * @param array<string, mixed> $handlingSubject
+     * @param array<string, mixed> $response
      */
-    public function handle(array $handlingSubject, array $response)
+    public function handle(array $handlingSubject, array $response): void
     {
-        if (!isset($handlingSubject['payment'])
-            || !$handlingSubject['payment'] instanceof PaymentDataObjectInterface
-        ) {
-            throw new \InvalidArgumentException('Payment data object should be provided');
-        }
-
-        $paymentDO = $handlingSubject['payment'];
-
+        $paymentDO = SubjectReader::readPayment($handlingSubject);
         $payment = $paymentDO->getPayment();
 
-        $txn = $this->getLatestItem($response['captures']);
-
-        $payment->setLastTransId($txn['id']);
-        $payment->setTransactionId($txn['id'])
-            ->setParentTransactionId($response['id'])
-            ->setIsTransactionClosed(0);
-
-        $order = $payment->getOrder();
-        $invoice = $this->registry->registry('current_invoice');
-        if ($invoice && $this->currencyHelper->getTabbyCurrency($order) !== $order->getBaseCurrencyCode()) {
-            $extensionAttributes = $payment->getExtensionAttributes();
-            $extensionAttributes->setNotificationMessage(__(
-                'Captured amount of %1 online.',
-                $payment->getOrder()->getOrderCurrency()->formatTxt(
-                    $this->currencyHelper->getTabbyPrice($invoice, 'grand_total')
-                )
-            )->render());
+        if (!$payment instanceof Payment) {
+            return;
         }
 
-        return $this;
+        $captures = is_array($response['captures'] ?? null) ? $response['captures'] : [];
+        $txn = $this->getLatestItem($captures);
+
+        if (is_array($txn) && isset($txn['id'])) {
+            $payment->setLastTransId((string) $txn['id']);
+            $payment->setTransactionId((string) $txn['id'])
+                ->setIsTransactionClosed(false)
+                ->setParentTransactionId((string) ($response['id'] ?? ''));
+        }
+
+        $order = $payment->getOrder();
+        $invoice = $this->resolveInvoice($handlingSubject, $payment);
+
+        if ($invoice instanceof Invoice
+            && $this->currencyHelper->getTabbyCurrency($order) !== $order->getBaseCurrencyCode()
+        ) {
+            $extensionAttributes = $payment->getExtensionAttributes();
+            if ($extensionAttributes !== null) {
+                $extensionAttributes->setNotificationMessage(__(
+                    'Captured amount of %1 online.',
+                    $order->getOrderCurrency()->formatTxt(
+                        (float)$this->currencyHelper->getTabbyPrice($invoice, 'grand_total')
+                    )
+                )->render());
+            }
+        }
     }
 
     /**
-     * Get latest item from array based on created_at property
-     *
-     * @param array $items
-     * @return mixed
+     * @param array<string, mixed> $handlingSubject
      */
-    protected function getLatestItem($items)
+    private function resolveInvoice(array $handlingSubject, Payment $payment): ?InvoiceInterface
+    {
+        $invoice = $handlingSubject['invoice'] ?? $payment->getCreatedInvoice();
+        if ($invoice instanceof InvoiceInterface) {
+            return $invoice;
+        }
+
+        $invoiceId = (int) $this->request->getParam('invoice_id');
+        if ($invoiceId <= 0) {
+            return null;
+        }
+
+        try {
+            return $this->invoiceRepository->get($invoiceId);
+        } catch (NoSuchEntityException) {
+            return null;
+        }
+    }
+
+    /**
+     * @param array<int|string, mixed> $items
+     * @return array<string, mixed>|null
+     */
+    protected function getLatestItem(array $items): ?array
     {
         $item = array_pop($items);
+        if (!is_array($item)) {
+            return null;
+        }
+
         foreach ($items as $temp) {
-            if ($temp['created_at'] > $item['created_at']) {
+            if (is_array($temp) && ($temp['created_at'] ?? '') > ($item['created_at'] ?? '')) {
                 $item = $temp;
             }
         }
+
         return $item;
     }
 }

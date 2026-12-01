@@ -7,32 +7,20 @@ use Magento\Framework\Event\ObserverInterface;
 use Magento\Sales\Api\Data\InvoiceInterface;
 use Magento\Sales\Model\Order\Invoice;
 use Magento\Sales\Model\Order\Shipment;
+use Magento\Sales\Model\ResourceModel\Order\Invoice as InvoiceResource;
 use Tabby\Checkout\Gateway\ConfigInterface;
 use Tabby\Checkout\Gateway\Helper\Data as DataHelper;
+use Tabby\Checkout\Helper\Invoice as InvoiceHelper;
 use Tabby\Checkout\Helper\Order;
 
 class ShipmentObserver implements ObserverInterface
 {
-    /**
-     * @var Order
-     */
-    protected $_orderHelper;
-
-    /**
-     * @var ConfigInterface
-     */
-    protected $moduleConfig;
-
-    /**
-     * @param ConfigInterface $moduleConfig
-     * @param Order $orderHelper
-     */
     public function __construct(
-        ConfigInterface $moduleConfig,
-        Order $orderHelper
+        protected readonly ConfigInterface $moduleConfig,
+        protected readonly InvoiceHelper $invoiceHelper,
+        protected readonly InvoiceResource $invoiceResource,
+        protected readonly Order $orderHelper
     ) {
-        $this->moduleConfig = $moduleConfig;
-        $this->_orderHelper = $orderHelper;
     }
 
     /**
@@ -47,18 +35,17 @@ class ShipmentObserver implements ObserverInterface
             /** @var Shipment $shipment */
             $shipment = $observer->getEvent()->getShipment();
             if (!$shipment->getOrder()->hasInvoices()) {
-                $this->_orderHelper->createInvoice(
+                $this->invoiceHelper->createInvoice(
                     $shipment->getOrder(),
                     Invoice::CAPTURE_ONLINE
                 );
             } else {
-                /** @var InvoiceInterface $invoice */
+                /** @var \Magento\Sales\Model\Order\Invoice $invoice */
                 foreach ($shipment->getOrder()->getInvoiceCollection() as $invoice) {
 
                     if ($invoice->canCapture()) {
-                        $this->_orderHelper->register('current_invoice', $invoice);
                         $invoice->capture();
-                        $invoice->save();
+                        $this->invoiceResource->save($invoice);
                     }
                 }
             }

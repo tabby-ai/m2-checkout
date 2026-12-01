@@ -16,8 +16,9 @@ class ReferenceIdDataBuilder implements BuilderInterface
     {
         $paymentDO = SubjectReader::readPayment($buildSubject);
 
-        $order = $paymentDO->getPayment()->getOrder();
+        $payment = $paymentDO->getPayment();
+        assert($payment instanceof \Magento\Sales\Model\Order\Payment);
 
-        return ['reference_id' => (string)$order->getIncrementId()];
+        return ['reference_id' => (string)$payment->getOrder()->getIncrementId()];
     }
 }

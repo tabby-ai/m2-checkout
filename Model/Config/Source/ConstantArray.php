@@ -2,7 +2,7 @@
 
 namespace Tabby\Checkout\Model\Config\Source;
 
-class ConstantArray implements \Magento\Framework\Option\ArrayInterface
+class ConstantArray implements \Magento\Framework\Data\OptionSourceInterface
 {
 
     protected const VALUES = [

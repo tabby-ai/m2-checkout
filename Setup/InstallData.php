@@ -1,27 +1,16 @@
 <?php
 namespace Tabby\Checkout\Setup;
 
-use Magento\Config\Model\ResourceModel\Config as ConfigResource;
+use Magento\Config\Model\ResourceModel\Config;
 use Magento\Framework\Setup\InstallDataInterface;
 use Magento\Framework\Setup\ModuleContextInterface;
 use Magento\Framework\Setup\ModuleDataSetupInterface;
 
 class InstallData implements InstallDataInterface
 {
-    /**
-     * @var ConfigResourceData
-     */
-    private $configResource;
-
-    /**
-     * Constructor
-     *
-     * @param ConfigResource $configResource
-     */
     public function __construct(
-        ConfigResource $configResource
+        protected readonly Config $configResource
     ) {
-        $this->configResource = $configResource;
     }
 
     /**
@@ -31,6 +20,6 @@ class InstallData implements InstallDataInterface
         ModuleDataSetupInterface $setup,
         ModuleContextInterface $context
     ) {
-        $this->configResource->saveConfig('tabby/tabby_api/aggregate_code', 1);
+        $this->configResource->saveConfig('tabby/tabby_api/aggregate_code', '1');
     }
 }

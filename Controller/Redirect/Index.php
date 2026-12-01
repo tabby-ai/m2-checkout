@@ -1,65 +1,33 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tabby\Checkout\Controller\Redirect;
 
 use Magento\Checkout\Model\DefaultConfigProvider;
-use Magento\Checkout\Model\Session;
-use Magento\Framework\App\Action\Action;
-use Magento\Framework\App\Action\Context;
-use Magento\Framework\App\ResponseInterface;
-use Magento\Framework\Controller\Result\Redirect;
+use Magento\Checkout\Model\Session as CheckoutSession;
+use Magento\Framework\App\Action\HttpGetActionInterface;
+use Magento\Framework\Controller\Result\RedirectFactory;
 use Magento\Framework\Controller\ResultInterface;
-use Tabby\Checkout\Helper\Order;
+use Tabby\Checkout\Helper\Order as OrderHelper;
 
-class Index extends Action
+class Index implements HttpGetActionInterface
 {
-    /**
-     * @var DefaultConfigProvider
-     */
-    protected $_checkoutConfigProvider;
-
-    /**
-     * @var Session
-     */
-    protected $_checkoutSession;
-
-    /**
-     * @var Order
-     */
-    protected $_orderHelper;
-
-    /**
-     * Success constructor.
-     *
-     * @param Context $context
-     * @param DefaultConfigProvider $checkoutConfigProvider
-     * @param Session $checkoutSession
-     * @param Order $orderHelper
-     */
     public function __construct(
-        Context $context,
-        DefaultConfigProvider $checkoutConfigProvider,
-        Session $checkoutSession,
-        Order $orderHelper
+        private readonly DefaultConfigProvider $checkoutConfigProvider,
+        private readonly CheckoutSession $checkoutSession,
+        private readonly OrderHelper $orderHelper,
+        private readonly RedirectFactory $resultRedirectFactory
     ) {
-        $this->_checkoutConfigProvider = $checkoutConfigProvider;
-        $this->_checkoutSession = $checkoutSession;
-        $this->_orderHelper = $orderHelper;
-
-        parent::__construct($context);
     }
 
-    /**
-     * Process redirect to tabby
-     *
-     * @return ResponseInterface|Redirect|ResultInterface
-     */
-    public function execute()
+    public function execute(): ResultInterface
     {
-        $redirectUrl = $this->_checkoutConfigProvider->getDefaultSuccessPageUrl();
+        $redirectUrl = (string) $this->checkoutConfigProvider->getDefaultSuccessPageUrl();
 
-        if ($incrementId = $this->_checkoutSession->getLastRealOrderId()) {
-            $redirectUrl = $this->_orderHelper->getOrderRedirectUrl($incrementId);
+        $incrementId = $this->checkoutSession->getLastRealOrderId();
+        if ($incrementId) {
+            $redirectUrl = (string) $this->orderHelper->getOrderRedirectUrl((string) $incrementId);
         }
 
         return $this->resultRedirectFactory->create()->setUrl($redirectUrl);

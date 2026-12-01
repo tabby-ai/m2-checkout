@@ -1,55 +1,17 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tabby\Checkout\Model;
 
-use Magento\Framework\Api\AttributeValueFactory;
-use Magento\Framework\Api\ExtensionAttributesFactory;
-use Magento\Framework\Data\Collection\AbstractDb;
-use Magento\Framework\Model\AbstractExtensibleModel;
-use Magento\Framework\Model\Context;
-use Magento\Framework\Model\ResourceModel\AbstractResource;
-use Magento\Framework\Registry;
 use Tabby\Checkout\Api\GuestOrderHistoryInformationInterface;
 use Tabby\Checkout\Model\Checkout\Payment\OrderHistory;
 
-class GuestOrderHistoryInformation extends AbstractExtensibleModel implements GuestOrderHistoryInformationInterface
+class GuestOrderHistoryInformation implements GuestOrderHistoryInformationInterface
 {
-    /**
-     * @var ConfigProvider
-     */
-    protected $orderHistory;
-
-    /**
-     * @param OrderHistory $orderHistory
-     * @param Context $context
-     * @param Registry $registry
-     * @param ExtensionAttributesFactory $extensionFactory
-     * @param AttributeValueFactory $customAttributeFactory
-     * @param AbstractResource|null $resource
-     * @param AbstractDb|null $resourceCollection
-     * @param array $data
-     */
     public function __construct(
-        OrderHistory $orderHistory,
-        Context $context,
-        Registry $registry,
-        ExtensionAttributesFactory $extensionFactory,
-        AttributeValueFactory $customAttributeFactory,
-        ?AbstractResource $resource = null,
-        ?AbstractDb $resourceCollection = null,
-        ?array $data = []
+        private readonly OrderHistory $orderHistory
     ) {
-        parent::__construct(
-            $context,
-            $registry,
-            $extensionFactory,
-            $customAttributeFactory,
-            $resource,
-            $resourceCollection,
-            $data
-        );
-
-        $this->orderHistory = $orderHistory;
     }
 
     /**
@@ -57,9 +19,9 @@ class GuestOrderHistoryInformation extends AbstractExtensibleModel implements Gu
      *
      * @param string $email
      * @param string|null $phone
-     * @return array
+     * @return array<int, array<string, mixed>>
      */
-    public function getOrderHistory($email, $phone = null)
+    public function getOrderHistory($email, $phone = null): array
     {
         return $this->orderHistory->getOrderHistoryLimited(null, $email, $phone);
     }
