@@ -220,7 +220,15 @@ class Order extends AbstractHelper
         // try to lock on order/transaction ID
         $lockName = hash('sha256', sprintf("%s-%s", $incrementId, $paymentId));
         // max 10 sec wait
-        $this->lockManager->lock($lockName, 10);
+        if (!$this->lockManager->lock($lockName, 10)) {
+            $data = [
+                "payment.id" => $paymentId,
+                "payment.order.reference_id" => $incrementId,
+                "auth.source" => $source,
+            ];
+            $this->ddlog->log("info", "could not get lock for order", null, $data);
+            return false;
+        }
         try {
             if ($order = $this->getOrderByIncrementId($incrementId)) {
                 if (!in_array($order->getState(), [
@@ -272,8 +280,9 @@ class Order extends AbstractHelper
             $data = ["payment.id" => $paymentId];
             $this->ddlog->log("error", "could not authorize payment", $e, $data);
             $result = false;
+        } finally {
+            $this->lockManager->unlock($lockName);
         }
-        $this->lockManager->unlock($lockName);
         return $result;
     }
 
