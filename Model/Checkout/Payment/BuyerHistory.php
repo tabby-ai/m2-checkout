@@ -22,12 +22,15 @@ class BuyerHistory
     /**
      * Format Customer created at date in needed format
      *
-     * @param \Magento\Customer\Model\Customer $customer
-     * @return string
+     * @param \Magento\Customer\Model\Customer|null $customer
+     * @return string|null
      */
     protected function getRegisteredSince($customer)
     {
-        return (new \DateTime($customer->getCreatedAt()))->format("c");
+        if (!is_null($customer)) {
+            return (new \DateTime($customer->getCreatedAt()))->format("c");
+        }
+        return null;
     }
 
     /**
