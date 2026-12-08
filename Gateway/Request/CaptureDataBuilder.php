@@ -33,10 +33,11 @@ class CaptureDataBuilder implements BuilderInterface
         $paymentDO = SubjectReader::readPayment($buildSubject);
         $payment = $paymentDO->getPayment();
 
+        assert($payment instanceof Payment, "\$payment must be instance of \Magento\Sales\Model\Order\Payment");
         /** @var InvoiceInterface|null $invoice */
         $invoice = $buildSubject['invoice'] ?? null;
 
-        if (!$invoice && $payment instanceof Payment) {
+        if (!$invoice) {
             $invoice = $payment->getCreatedInvoice();
         }
 
@@ -47,7 +48,8 @@ class CaptureDataBuilder implements BuilderInterface
         if (!$invoice instanceof Invoice) {
             $amount = SubjectReader::readAmount($buildSubject);
             return [
-                'amount' => $payment instanceof Payment ? $payment->formatAmount($amount) : $amount,
+                'reference_id' => 'capture-' . $payment->getOrder()->getIncrementId(),
+                'amount' => $payment->formatAmount($amount),
             ];
         }
 

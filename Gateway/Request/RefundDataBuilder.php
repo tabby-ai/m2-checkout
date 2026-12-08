@@ -34,10 +34,11 @@ class RefundDataBuilder extends CaptureDataBuilder
         $paymentDO = SubjectReader::readPayment($buildSubject);
         $payment = $paymentDO->getPayment();
 
+        assert($payment instanceof Payment, "\$payment must be instance of \Magento\Sales\Model\Order\Payment");
         /** @var CreditmemoInterface|null $creditmemo */
         $creditmemo = $buildSubject['creditmemo'] ?? null;
 
-        if (!$creditmemo && $payment instanceof Payment) {
+        if (!$creditmemo) {
             $creditmemo = $payment->getCreditmemo();
         }
 
@@ -48,7 +49,8 @@ class RefundDataBuilder extends CaptureDataBuilder
         if (!$creditmemo instanceof Creditmemo) {
             $amount = SubjectReader::readAmount($buildSubject);
             return [
-                'amount' => $payment instanceof Payment ? $payment->formatAmount($amount) : $amount,
+                'reference_id' => 'refund-' . $payment->getOrder()->getIncrementId(),
+                'amount' => $payment->formatAmount($amount),
             ];
         }
 
@@ -56,6 +58,7 @@ class RefundDataBuilder extends CaptureDataBuilder
 
         return [
             'amount' => $this->currencyHelper->getTabbyPrice($creditmemo, 'grand_total'),
+            'reference_id' => $creditmemo->getIncrementId(),
             'capture_id' => $invoice ? $invoice->getTransactionId() : null,
             'tax_amount' => $this->currencyHelper->getTabbyPrice($creditmemo, 'tax_amount'),
             'shipping_amount' => $this->currencyHelper->getTabbyPrice($creditmemo, 'shipping_amount'),
