@@ -55,6 +55,7 @@ class Client extends TabbyAPI implements ClientInterface
             case 400:
             case 401:
             case 403:
+            case 409:
                 $response = json_decode($this->client->getBody(), true);
                 if ($response === null) {
                     $this->logRequest(
@@ -100,6 +101,8 @@ class Client extends TabbyAPI implements ClientInterface
                 );
                 break;
         }
+
+        $response = array_merge($response, ['http_code' => $this->client->getStatus()]);
 
         return $response;
     }

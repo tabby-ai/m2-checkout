@@ -27,6 +27,12 @@ class ResponseStatusValidator extends AbstractValidator
                 []
             );
         } else {
+            if ($response['http_code'] == 409) {
+                return $this->createResult(
+                    false,
+                    [__('This payment has an open dispute. Refund at least the disputed amount, or resolve the dispute in Merchant Dashboard.')]
+                );
+            }
             return $this->createResult(
                 false,
                 [__('Gateway rejected the transaction.')]
