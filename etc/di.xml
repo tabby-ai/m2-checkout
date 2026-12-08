@@ -68,13 +68,21 @@
             <argument name="config" xsi:type="object">TabbyCheckoutInstallmentsConfig</argument>
         </arguments>
     </virtualType>
+    <type name="Tabby\Checkout\Gateway\Command\CaptureStrategyCommand">
+        <arguments>
+            <argument name="commandPool" xsi:type="object">TabbyCheckoutCommandPool</argument>
+        </arguments>
+    </type>
     <!-- Commands infrastructure -->
     <virtualType name="TabbyCheckoutCommandPool" type="Magento\Payment\Gateway\Command\CommandPool">
         <arguments>
             <argument name="commands" xsi:type="array">
                 <item name="initialize" xsi:type="string">TabbyCheckoutInitializeCommand</item>
                 <item name="authorize" xsi:type="string">TabbyCheckoutAuthorizeCommand</item>
-                <item name="capture" xsi:type="string">TabbyCheckoutCaptureCommand</item>
+                <!-- replaced by strategy item name="capture" xsi:type="string">TabbyCheckoutCaptureCommand</itemi-->
+                <item name="capture" xsi:type="string">Tabby\Checkout\Gateway\Command\CaptureStrategyCommand</item>
+                <!-- Internal command called only when nocapture is false -->
+                <item name="gateway_capture" xsi:type="string">TabbyCheckoutCaptureCommand</item>
                 <item name="refund" xsi:type="string">TabbyCheckoutRefundCommand</item>
                 <item name="void" xsi:type="string">TabbyCheckoutVoidCommand</item>
                 <item name="fetch_transaction_information" xsi:type="string">TabbyCheckoutFetchTransactionInfoCommand</item>
