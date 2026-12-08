@@ -71,7 +71,7 @@ define(
                         : 'en';
                 },
                 getMerchantCode: function () {
-                    return this.config.storeGroupCode + ((this.pricePrefix == '') ? '_' + this.getTabbyCurrency() : '');
+                    return this.config.merchantCode + ((this.pricePrefix == '') ? '_' + this.getTabbyCurrency() : '');
                 },
                 getPublicKey: function () {
                     return this.config.config.apiKey;
